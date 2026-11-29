@@ -13,6 +13,8 @@ import { StudentClassroomGradesTab } from "../../components/student/StudentClass
 import { StudentClassroomRulesTab } from "../../components/student/StudentClassroomRulesTab";
 import { StudentResourcesTab } from "../../components/student/StudentResourcesTab";
 import { StudentVocabGamesTab } from "../../components/student/StudentVocabGamesTab";
+import { StudentFeedbackTab } from "../../components/student/StudentFeedbackTab";
+import { StudentNotificationCenter } from "../../components/student/StudentNotificationCenter";
 import { CelebrationBanners } from "../../components/common/CelebrationBanners";
 
 export const StudentDashboard = () => {
@@ -445,88 +447,102 @@ export const StudentDashboard = () => {
         centerName={centerName}
       />
 
+      {/* STUDENT NOTIFICATION HUB: Scores Graded, Holidays/Schedule Off, Tuition Reminders */}
+      <div id="student-notification-hub">
+        <StudentNotificationCenter
+          student={student}
+          activeClass={activeClass}
+          enrolledClasses={enrolledClasses}
+          scores={scores}
+          classroomGrades={classroomGrades}
+          tuition={tuition}
+          onOpenQrModal={() => setShowQrModal(true)}
+          onNavigateTab={(tab) => setActiveTab(tab)}
+        />
+      </div>
+
       {/* 0. CLEVER COURSE STUDENT NAVIGATION TABS */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="inline-flex items-center p-1 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
-          <button
-            type="button"
-            onClick={() => setActiveTab("overview")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all ${
-              activeTab === "overview"
-                ? "bg-[#c27803] text-white shadow-sm"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-            }`}
-          >
-            <span>📊</span>
-            <span>{t("tabOverview")}</span>
-          </button>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="w-full sm:w-auto overflow-x-auto pb-1 scrollbar-none">
+          <div className="inline-flex min-w-max items-center p-1 bg-white dark:bg-[#0a0a0a] rounded-xl border-2 border-black dark:border-neutral-700 shadow-2xs gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab("overview")}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 ${
+                activeTab === "overview"
+                  ? "bg-black text-white dark:bg-white dark:text-black shadow-sm"
+                  : "text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              }`}
+            >
+              <span>📊</span>
+              <span>{t("tabOverview")}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("classroom_grades")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all ${
-              activeTab === "classroom_grades"
-                ? "bg-[#c27803] text-white shadow-sm"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-            }`}
-          >
-            <span>📝</span>
-            <span>{t("tabClassroomGrades")}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("classroom_grades")}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 ${
+                activeTab === "classroom_grades"
+                  ? "bg-black text-white dark:bg-white dark:text-black shadow-sm"
+                  : "text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              }`}
+            >
+              <span>📝</span>
+              <span>{t("tabClassroomGrades")}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("materials")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all ${
-              activeTab === "materials"
-                ? "bg-[#c27803] text-white shadow-sm"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-            }`}
-          >
-            <span>📁</span>
-            <span>{t("tabMaterials")}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("materials")}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 ${
+                activeTab === "materials"
+                  ? "bg-black text-white dark:bg-white dark:text-black shadow-sm"
+                  : "text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              }`}
+            >
+              <span>📁</span>
+              <span>{t("tabMaterials")}</span>
+            </button>
 
-          {/* Tạm thời ẩn Kho học liệu mô phỏng theo yêu cầu GV cho đến khi biên soạn xong tài liệu chính thức
-          <button
-            type="button"
-            onClick={() => setActiveTab("resources")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all ${
-              activeTab === "resources"
-                ? "bg-[#c27803] text-white shadow-sm"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-            }`}
-          >
-            <span>📚</span>
-            <span>{isVi ? "Kho Học Liệu" : "Resources"}</span>
-          </button>
-          */}
+            <button
+              type="button"
+              onClick={() => setActiveTab("vocab_games")}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 ${
+                activeTab === "vocab_games"
+                  ? "bg-black text-white dark:bg-white dark:text-black shadow-sm"
+                  : "text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              }`}
+            >
+              <span>🎮</span>
+              <span>{isVi ? "Mini Game Từ Vựng" : "Vocab Games"}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("vocab_games")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all ${
-              activeTab === "vocab_games"
-                ? "bg-[#c27803] text-white shadow-sm"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-            }`}
-          >
-            <span>🎮</span>
-            <span>{isVi ? "Mini Game Từ Vựng" : "Vocab Games"}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("rules")}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 ${
+                activeTab === "rules"
+                  ? "bg-black text-white dark:bg-white dark:text-black shadow-sm"
+                  : "text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              }`}
+            >
+              <span>📜</span>
+              <span>{isVi ? "Quy Định Lớp Học" : "Classroom Rules"}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("rules")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all ${
-              activeTab === "rules"
-                ? "bg-[#c27803] text-white shadow-sm"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-            }`}
-          >
-            <span>📜</span>
-            <span>{isVi ? "Quy Định Lớp Học" : "Classroom Rules"}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("feedback")}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 ${
+                activeTab === "feedback"
+                  ? "bg-black text-white dark:bg-white dark:text-black shadow-sm"
+                  : "text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              }`}
+            >
+              <span>🕵️</span>
+              <span>{isVi ? "Góp Ý Ẩn Danh" : "Anonymous Feedback"}</span>
+            </button>
+          </div>
         </div>
 
         {/* Quick class switcher if enrolled in multiple courses */}
@@ -551,7 +567,12 @@ export const StudentDashboard = () => {
       </div>
 
       {/* RENDER ACTIVE TAB */}
-      {activeTab === "rules" ? (
+      {activeTab === "feedback" ? (
+        <StudentFeedbackTab
+          activeClass={activeClass}
+          enrolledClasses={enrolledClasses}
+        />
+      ) : activeTab === "rules" ? (
         <StudentClassroomRulesTab />
       ) : activeTab === "resources" ? (
         <StudentResourcesTab student={student} activeClass={activeClass} />
@@ -683,6 +704,14 @@ export const StudentDashboard = () => {
                 >
                   <span>📂</span>
                   <span>{t("tabMaterials")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("feedback")}
+                  className="inline-flex items-center gap-1.5 px-3 py-2.5 bg-white text-black hover:bg-neutral-200 rounded-xl text-xs font-heading font-extrabold uppercase tracking-wider transition shadow-sm cursor-pointer"
+                >
+                  <span>🕵️</span>
+                  <span>{isVi ? "Góp Ý Ẩn Danh" : "Feedback"}</span>
                 </button>
               </div>
             </div>
@@ -873,63 +902,63 @@ export const StudentDashboard = () => {
           {/* 2. CLEVER COURSE STATS OVERVIEW CARDS */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Attendance Rate */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-shadow flex items-center justify-between">
+            <div className="bg-white dark:bg-[#0a0a0a] p-5 rounded-2xl border-2 border-black dark:border-neutral-700 shadow-xs hover:shadow-md transition-shadow flex items-center justify-between">
               <div>
-                <span className="text-[11px] font-heading font-bold text-slate-500 uppercase tracking-wider">
+                <span className="text-[11px] font-heading font-bold text-neutral-500 uppercase tracking-wider">
                   {t("attendanceRate")}
                 </span>
-                <div className="text-2xl font-heading font-extrabold text-slate-900 mt-1">{attendanceRate}%</div>
-                <span className="text-[11px] text-slate-400 font-medium">
-                  {presentCount} / {totalSessions} {t("sessionsAttended")}
+                <div className="text-2xl font-heading font-extrabold font-mono num-blue mt-1">{attendanceRate}%</div>
+                <span className="text-[11px] text-neutral-500 font-medium">
+                  <strong className="font-mono num-emerald">{presentCount}</strong> / <strong className="font-mono num-blue">{totalSessions}</strong> {t("sessionsAttended")}
                 </span>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-[#20b2aa]/10 text-[#20b2aa] flex items-center justify-center text-xl font-bold shadow-2xs">
+              <div className="w-12 h-12 rounded-xl bg-black text-white dark:bg-white dark:text-black flex items-center justify-center text-xl font-bold shadow-2xs">
                 📅
               </div>
             </div>
 
             {/* Latest Test Score */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-shadow flex items-center justify-between">
+            <div className="bg-white dark:bg-[#0a0a0a] p-5 rounded-2xl border-2 border-black dark:border-neutral-700 shadow-xs hover:shadow-md transition-shadow flex items-center justify-between">
               <div>
-                <span className="text-[11px] font-heading font-bold text-slate-500 uppercase tracking-wider">
+                <span className="text-[11px] font-heading font-bold text-neutral-500 uppercase tracking-wider">
                   {t("latestTestResult")}
                 </span>
-                <div className="text-2xl font-heading font-extrabold text-[#c27803] mt-1">
+                <div className="text-2xl font-heading font-extrabold font-mono num-amber mt-1">
                   {latestScore ? latestScore.totalScore : "N/A"}
                 </div>
-                <span className="text-[11px] text-slate-400 font-medium">
+                <span className="text-[11px] text-neutral-500 font-medium">
                   {latestScore ? latestScore.testTitle : t("noTestsCompleted")}
                 </span>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-[#c27803]/10 text-[#c27803] flex items-center justify-center text-xl font-bold shadow-2xs">
+              <div className="w-12 h-12 rounded-xl bg-black text-white dark:bg-white dark:text-black flex items-center justify-center text-xl font-bold shadow-2xs">
                 🎯
               </div>
             </div>
 
             {/* Tuition Status */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-shadow flex items-center justify-between">
+            <div className="bg-white dark:bg-[#0a0a0a] p-5 rounded-2xl border-2 border-black dark:border-neutral-700 shadow-xs hover:shadow-md transition-shadow flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-1.5 mb-1">
-                  <span className="text-[11px] font-heading font-bold text-slate-500 uppercase tracking-wider">
+                  <span className="text-[11px] font-heading font-bold text-neutral-500 uppercase tracking-wider">
                     {t("tuitionBalance")}
                   </span>
                   {tuition?.tuitionStatus === "installment" ? (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 uppercase">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-neutral-100 text-black border border-neutral-300 uppercase">
                       {isVi ? "Trả góp" : "Installment"}
                     </span>
                   ) : debt > 0 || tuition?.tuitionStatus === "debt" ? (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-black text-white uppercase">
                       {isVi ? "Còn nợ" : "Debt"}
                     </span>
                   ) : (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-neutral-100 text-black border border-neutral-300 uppercase">
                       {isVi ? "Đã hoàn tất" : "Settled"}
                     </span>
                   )}
                 </div>
                 <div
-                  className={`text-2xl font-heading font-extrabold ${
-                    debt > 0 ? "text-rose-600" : "text-emerald-600"
+                  className={`text-2xl font-heading font-extrabold font-mono ${
+                    debt > 0 ? "num-rose" : "num-emerald"
                   }`}
                 >
                   {debt > 0 ? `${debt.toLocaleString("vi-VN")} ₫` : t("fullySettled")}
@@ -938,21 +967,21 @@ export const StudentDashboard = () => {
                   <div className="flex items-center gap-2 mt-0.5">
                     <button
                       onClick={() => setShowQrModal(true)}
-                      className="text-[11px] text-[#c27803] hover:text-[#b45309] font-heading font-bold uppercase tracking-wider underline"
+                      className="text-[11px] text-black dark:text-white font-heading font-bold uppercase tracking-wider underline cursor-pointer"
                     >
                       {t("payViaVietQr")} →
                     </button>
                     {tuition?.paidAmount > 0 && (
-                      <span className="text-[10px] text-slate-400">
-                        ({isVi ? "Đã đóng" : "Paid"}: {tuition.paidAmount.toLocaleString("vi-VN")} ₫)
+                      <span className="text-[10px] text-neutral-500">
+                        ({isVi ? "Đã đóng" : "Paid"}: <strong className="font-mono num-emerald">{tuition.paidAmount.toLocaleString("vi-VN")} ₫</strong>)
                       </span>
                     )}
                   </div>
                 ) : (
-                  <span className="text-[11px] text-slate-400 font-medium">{t("receiptsCleared")}</span>
+                  <span className="text-[11px] text-neutral-500 font-medium">{t("receiptsCleared")}</span>
                 )}
               </div>
-              <div className="w-12 h-12 rounded-xl bg-[#f59e0b]/10 text-[#f59e0b] flex items-center justify-center text-xl font-bold shadow-2xs">
+              <div className="w-12 h-12 rounded-xl bg-black text-white dark:bg-white dark:text-black flex items-center justify-center text-xl font-bold shadow-2xs">
                 💳
               </div>
             </div>
@@ -1105,7 +1134,7 @@ export const StudentDashboard = () => {
           </div>
 
           {/* 4. SCORE & ATTENDANCE HISTORY TABLES */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div id="student-score-history-section" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Score History */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
@@ -1202,20 +1231,20 @@ export const StudentDashboard = () => {
 
           {/* VietQR Payment Modal */}
           {showQrModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-              <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center animate-scaleUp">
-                <h3 className="text-lg font-bold text-slate-900 mb-1">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+              <div className="bg-white dark:bg-[#1c1610] rounded-3xl max-w-sm w-full p-4 sm:p-6 shadow-2xl border border-slate-100 dark:border-neutral-800 text-center animate-scaleUp max-h-[92vh] overflow-y-auto my-auto">
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-1">
                   {t("vietQrModalTitle")}
                 </h3>
-                <p className="text-xs text-slate-500 mb-4">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-3 sm:mb-4">
                   {t("vietQrModalDesc")}
                 </p>
 
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl inline-block mb-4 shadow-inner">
+                <div className="p-2 sm:p-3 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 rounded-2xl inline-block mb-3 sm:mb-4 shadow-inner">
                   <img
                     src={vietQrUrl}
                     alt="VietQR Payment"
-                    className="w-64 h-64 object-contain mx-auto rounded-xl"
+                    className="w-48 h-48 sm:w-64 sm:h-64 object-contain mx-auto rounded-xl"
                   />
                 </div>
 

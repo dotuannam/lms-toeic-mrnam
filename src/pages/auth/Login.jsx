@@ -6,7 +6,7 @@ import { ThemeToggle } from "../../components/common/ThemeToggle";
 export const Login = ({ onLoginSuccess }) => {
   const { loginWithEmail, loginWithGoogle, resetPassword, role } = useAuth();
 
-  const [activeTab, setActiveTab] = useState("student"); // "student" | "admin"
+  const [activeTab, setActiveTab] = useState(() => (typeof window !== "undefined" && window.electronAPI?.isElectron ? "admin" : "student")); // "student" | "admin"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -27,6 +27,8 @@ export const Login = ({ onLoginSuccess }) => {
     if (code.includes("too-many-requests"))
       return "Too many failed attempts. Please try again later.";
     if (code.includes("popup-closed-by-user")) return "Google sign-in popup was cancelled.";
+    if (code.includes("invalid-action") || code.includes("action is invalid") || code.includes("unauthorized-domain"))
+      return "Xác thực Google không được hỗ trợ trong môi trường này hoặc phiên đã hết hạn. Vui lòng đăng nhập bằng Email và Mật khẩu.";
     return err.message || "An error occurred during authentication.";
   };
 
@@ -79,7 +81,7 @@ export const Login = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#1c1610] via-[#261e16] to-[#1c1610] flex items-center justify-center p-4 sm:p-6 lg:p-8 relative">
+    <div className="min-h-screen bg-gradient-to-b from-[#1c1610] via-[#261e16] to-[#1c1610] flex items-center justify-center p-3 sm:p-6 lg:p-8 relative overflow-y-auto">
       {/* Background Decorative Clever Course Elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -left-40 w-96 h-96 bg-[#c27803]/15 rounded-full blur-3xl"></div>

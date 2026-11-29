@@ -664,17 +664,18 @@ export const MiniPlacementTest = ({ onSelectConsultation, className = "" }) => {
 
           {/* Section Navigation Tabs */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setActiveSection("listening")}
-                className={`px-4 py-2.5 rounded-xl text-xs font-heading font-black uppercase tracking-wider transition cursor-pointer flex items-center gap-2 ${
+                className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-heading font-black uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 ${
                   activeSection === "listening"
                     ? "bg-amber-500 text-slate-950 shadow-md ring-2 ring-amber-300"
                     : "bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-700"
                 }`}
               >
-                <span>🎧 Phần 1: Nghe Điền Từ</span>
+                <span>🎧</span>
+                <span>Phần 1: Nghe</span>
                 <span className="px-1.5 py-0.5 rounded-md bg-black/30 text-[10px] font-mono text-inherit">
                   {answeredListeningCount}/10
                 </span>
@@ -683,13 +684,14 @@ export const MiniPlacementTest = ({ onSelectConsultation, className = "" }) => {
               <button
                 type="button"
                 onClick={() => setActiveSection("reading")}
-                className={`px-4 py-2.5 rounded-xl text-xs font-heading font-black uppercase tracking-wider transition cursor-pointer flex items-center gap-2 ${
+                className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-heading font-black uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 ${
                   activeSection === "reading"
                     ? "bg-amber-500 text-slate-950 shadow-md ring-2 ring-amber-300"
                     : "bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-700"
                 }`}
               >
-                <span>📖 Phần 2: Đọc Hiểu & Ngữ Pháp</span>
+                <span>📖</span>
+                <span>Phần 2: Đọc</span>
                 <span className="px-1.5 py-0.5 rounded-md bg-black/30 text-[10px] font-mono text-inherit">
                   {answeredReadingCount}/7
                 </span>
@@ -882,7 +884,7 @@ export const MiniPlacementTest = ({ onSelectConsultation, className = "" }) => {
                                   if (nextInput) nextInput.focus();
                                 }
                               }}
-                              className={`w-36 sm:w-48 px-3 py-1 text-xs sm:text-sm font-bold font-mono text-center rounded-r-xl border-y border-r outline-hidden transition shadow-inner focus:ring-2 focus:ring-amber-400 ${
+                              className={`w-28 sm:w-44 px-2.5 sm:px-3 py-1 text-xs sm:text-sm font-bold font-mono text-center rounded-r-xl border-y border-r outline-hidden transition shadow-inner focus:ring-2 focus:ring-amber-400 ${
                                 val.trim()
                                   ? "border-emerald-400 bg-emerald-950 text-emerald-200"
                                   : "border-amber-500/60 bg-[#16120D] text-white placeholder:text-neutral-500 focus:border-amber-400"
@@ -1092,8 +1094,8 @@ export const MiniPlacementTest = ({ onSelectConsultation, className = "" }) => {
 
       {/* 3. CONFIRMATION MODAL BEFORE SUBMISSION */}
       {showConfirmModal && !isSubmitting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
-          <div className="bg-[#1C1610] text-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-neutral-800 space-y-6 animate-scaleUp text-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-[#1C1610] text-white rounded-3xl p-5 sm:p-8 max-w-md w-full shadow-2xl border border-neutral-800 space-y-5 sm:space-y-6 animate-scaleUp text-center max-h-[92vh] overflow-y-auto my-auto">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl text-amber-400">
               📝
             </div>

@@ -594,7 +594,7 @@ export const StudentVocabGamesTab = ({ student, activeClass }) => {
         </div>
 
         {/* Navigation Mode Bar */}
-        <div className="flex items-center gap-2 pt-6 mt-6 border-t border-white/10 overflow-x-auto text-xs">
+        <div className="flex items-center gap-2 pt-5 sm:pt-6 mt-5 sm:mt-6 border-t border-white/10 overflow-x-auto pb-1.5 scrollbar-none text-xs">
           <button
             type="button"
             onClick={() => {

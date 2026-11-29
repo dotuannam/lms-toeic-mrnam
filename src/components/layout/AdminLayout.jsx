@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useSettings } from "../../context/SettingsContext";
 import { LanguageSwitcher } from "../common/LanguageSwitcher";
 import { ThemeToggle } from "../common/ThemeToggle";
+import { subscribeClassFeedbacks } from "../../services/feedbackService";
 
 export const AdminLayout = ({ activeTab, onTabChange, onSwitchToStudentView, onViewLandingPage, children }) => {
   const { userProfile, currentUser, logout, role, isSuperAdmin, isConsultant, isInstructor } = useAuth();
@@ -11,6 +12,17 @@ export const AdminLayout = ({ activeTab, onTabChange, onSwitchToStudentView, onV
   const { t, lang } = useLanguage();
   const isVi = lang === "vi";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [unreadFeedbackCount, setUnreadFeedbackCount] = useState(0);
+
+  useEffect(() => {
+    const unsub = subscribeClassFeedbacks((list) => {
+      const unread = (list || []).filter((f) => f.status === "unread").length;
+      setUnreadFeedbackCount(unread);
+    });
+    return () => {
+      if (typeof unsub === "function") unsub();
+    };
+  }, []);
 
   const navigationItems = [
     {
@@ -68,6 +80,17 @@ export const AdminLayout = ({ activeTab, onTabChange, onSwitchToStudentView, onV
         </svg>
       ),
     },
+    {
+      id: "feedbacks",
+      label: isVi ? "Góp ý & Thông báo" : "Feedback & Alerts",
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg>
+      ),
+      badge: unreadFeedbackCount > 0 ? unreadFeedbackCount : null,
+      isNumberBadge: true,
+    },
     /* Tạm thời ẩn Kho học liệu mô phỏng theo yêu cầu của GV cho đến khi biên soạn xong tài liệu chính thức
     {
       id: "resources",
@@ -117,10 +140,10 @@ export const AdminLayout = ({ activeTab, onTabChange, onSwitchToStudentView, onV
   const filteredNavItems = navigationItems.filter((item) => {
     if (isSuperAdmin || role === "superadmin" || role === "admin") return true;
     if (isConsultant) {
-      return ["students", "classes", "attendance", "finance", "resources"].includes(item.id);
+      return ["students", "classes", "attendance", "finance", "feedbacks", "resources"].includes(item.id);
     }
     if (isInstructor) {
-      return ["classes", "attendance", "scores", "resources", "vocab-games"].includes(item.id);
+      return ["classes", "attendance", "scores", "feedbacks", "resources", "vocab-games"].includes(item.id);
     }
     return true;
   });
@@ -196,19 +219,25 @@ export const AdminLayout = ({ activeTab, onTabChange, onSwitchToStudentView, onV
                 }}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition-all duration-200 ${
                   isActive
-                    ? "bg-[#c27803] text-white shadow-md shadow-amber-600/25 translate-x-1"
-                    : "text-slate-300 hover:text-white hover:bg-[#28334a]"
+                    ? "bg-white text-black shadow-md translate-x-1"
+                    : "text-neutral-300 hover:text-white hover:bg-neutral-900"
                 }`}
               >
-                <span className={isActive ? "text-white" : "text-slate-400"}>{item.icon}</span>
+                <span className={isActive ? "text-black" : "text-neutral-400"}>{item.icon}</span>
                 <span className="flex-1 text-left">{item.label}</span>
-                {item.badge && (
-                  <span className="text-xs" title="Super Admin">
+                {item.badge !== null && item.badge !== undefined && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded font-mono text-[11px] font-black ${
+                      item.isNumberBadge
+                        ? "bg-neutral-900 border border-neutral-700 num-rose"
+                        : "text-xs"
+                    }`}
+                  >
                     {item.badge}
                   </span>
                 )}
                 {isActive && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-black animate-pulse"></span>
                 )}
               </button>
             );
@@ -275,6 +304,20 @@ export const AdminLayout = ({ activeTab, onTabChange, onSwitchToStudentView, onV
           <div className="flex items-center gap-2.5 sm:gap-3">
             <ThemeToggle variant="pill" />
             <LanguageSwitcher />
+
+            {typeof window !== "undefined" && window.electronAPI?.isElectron && (
+              <button
+                type="button"
+                onClick={() => window.electronAPI?.print()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/15 hover:bg-[#c27803] text-amber-600 dark:text-amber-400 hover:text-white rounded-xl text-xs font-heading font-bold uppercase tracking-wider border border-amber-500/30 transition shadow-xs cursor-pointer"
+                title="In hoặc xuất PDF (Ctrl+P)"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                <span className="hidden sm:inline">In / Xuất PDF</span>
+              </button>
+            )}
 
             {onViewLandingPage && (
               <button

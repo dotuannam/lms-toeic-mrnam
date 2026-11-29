@@ -93,5 +93,27 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow update, delete: if false; // Immutable audit log
     }
+
+    // 12. Class Feedbacks (Anonymous class-only feedback submitted by students to Admin Dashboard)
+    match /class_feedbacks/{feedbackId} {
+      allow create: if isAuthenticated()
+        && request.resource.data.isAnonymous == true
+        && request.resource.data.classCode is string
+        && request.resource.data.classCode.size() > 0
+        && request.resource.data.classCode.size() <= 100
+        && request.resource.data.content is string
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 5000
+        && !('studentId' in request.resource.data)
+        && !('studentName' in request.resource.data)
+        && !('email' in request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // 13. Student Notifications (Student Portal notifications for graded scores, holidays/off-days, tuition reminders)
+    match /student_notifications/{notificationId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
   }
 }

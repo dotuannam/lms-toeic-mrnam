@@ -33,40 +33,40 @@ export const StudentLayout = ({ children, studentProfile, onSwitchToAdminView, o
   };
 
   return (
-    <div className="min-h-screen bg-[#faf7f2] dark:bg-[#0b0f19] flex flex-col font-sans transition-colors duration-200">
-      {/* 1. Clever Course Top Navigation Bar */}
-      <div className="bg-[#261e16] text-slate-300 text-xs border-b border-[#2a354b]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
+    <div className="min-h-screen bg-white dark:bg-black flex flex-col font-sans transition-colors duration-200">
+      {/* 1. Top Navigation Bar (High-Contrast Black & White) */}
+      <div className="bg-black text-neutral-300 text-xs border-b border-neutral-800">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1.5 sm:py-2 flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
           {/* Top Contact Info */}
-          <div className="flex items-center gap-4 text-[11px] text-slate-300 flex-wrap">
+          <div className="flex items-center gap-3 sm:gap-4 text-[10px] sm:text-[11px] text-neutral-300 flex-wrap justify-center sm:justify-start">
             <a
               href={`tel:${cleanHotline}`}
-              className="flex items-center gap-1.5 hover:text-[#c27803] transition cursor-pointer"
+              className="flex items-center gap-1.5 hover:text-white transition cursor-pointer"
               title={isVi ? "Gọi Hotline trung tâm" : "Call center hotline"}
             >
-              <span className="text-[#c27803]">📞</span>
-              <span className="font-semibold text-white">{hotline}</span>
+              <span>📞</span>
+              <span className="font-mono font-bold num-emerald">{hotline}</span>
             </a>
-            <span className="text-slate-600">|</span>
+            <span className="text-neutral-700">|</span>
             <a
               href={`mailto:${adminEmail}`}
-              className="flex items-center gap-1.5 hover:text-[#c27803] transition cursor-pointer"
+              className="flex items-center gap-1.5 hover:text-white transition cursor-pointer truncate max-w-[200px]"
               title={isVi ? "Gửi email hỗ trợ học viên" : "Send support email"}
             >
-              <span className="text-[#c27803]">✉️</span>
-              <span className="text-slate-200">{adminEmail}</span>
+              <span>✉️</span>
+              <span className="text-neutral-200 truncate">{adminEmail}</span>
             </a>
             {websiteUrl && (
               <>
-                <span className="text-slate-600 hidden md:inline">|</span>
+                <span className="text-neutral-700 hidden md:inline">|</span>
                 <a
                   href={websiteUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="hidden md:flex items-center gap-1.5 hover:text-[#c27803] transition cursor-pointer text-slate-300"
+                  className="hidden md:flex items-center gap-1.5 hover:text-white transition cursor-pointer text-neutral-300"
                   title={isVi ? "Truy cập website trung tâm" : "Visit center website"}
                 >
-                  <span className="text-[#c27803]">🌐</span>
+                  <span>🌐</span>
                   <span className="truncate max-w-[160px]">{websiteUrl.replace(/^https?:\/\//, "")}</span>
                 </a>
               </>
@@ -74,41 +74,41 @@ export const StudentLayout = ({ children, studentProfile, onSwitchToAdminView, o
           </div>
 
           {/* Top Right Controls */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-center">
             <ThemeToggle variant="pill" />
             <LanguageSwitcher />
 
-            <span className="hidden sm:inline-block w-px h-3 bg-slate-700"></span>
+            <span className="hidden sm:inline-block w-px h-3 bg-neutral-700"></span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               {onViewLandingPage && (
                 <button
                   type="button"
                   onClick={onViewLandingPage}
-                  className="px-2.5 py-1 text-slate-300 hover:text-white hover:bg-white/10 rounded transition text-[11px] font-medium flex items-center gap-1"
+                  className="px-2 py-1 text-neutral-300 hover:text-white hover:bg-white/10 rounded transition text-[11px] font-medium flex items-center gap-1"
                   title="Xem Landing Page"
                 >
                   <span>🌐</span>
-                  <span>Trang chủ</span>
+                  <span className="hidden sm:inline">Trang chủ</span>
                 </button>
               )}
               {onSwitchToAdminView && (
                 <button
                   type="button"
                   onClick={onSwitchToAdminView}
-                  className="px-2.5 py-1 bg-[#c27803] text-white hover:bg-[#92400e] rounded-lg transition text-[11px] font-heading font-bold uppercase tracking-wider shadow-xs"
+                  className="px-2.5 py-1 bg-white text-black hover:bg-neutral-200 rounded-lg transition text-[10px] sm:text-[11px] font-heading font-bold uppercase tracking-wider shadow-xs"
                 >
-                  🛡️ Admin Panel →
+                  🛡️ Admin →
                 </button>
               )}
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#c27803]/20 text-[#c27803] border border-[#c27803]/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#c27803] animate-pulse"></span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-neutral-800 text-white border border-neutral-700">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 <span>{t("learnerView")}</span>
               </span>
 
               <button
                 onClick={handleSignOut}
-                className="px-2.5 py-1 text-slate-300 hover:text-rose-400 hover:bg-white/10 rounded transition text-[11px] font-medium"
+                className="px-2 py-1 text-neutral-300 hover:text-white hover:bg-white/10 rounded transition text-[11px] font-medium"
               >
                 {t("signOut")}
               </button>
@@ -117,41 +117,54 @@ export const StudentLayout = ({ children, studentProfile, onSwitchToAdminView, o
         </div>
       </div>
 
-      {/* 2. Clever Course Main Header */}
-      <header className="bg-white dark:bg-[#1c1610] border-b border-slate-200/90 dark:border-[#2a354b] sticky top-0 z-30 shadow-xs transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      {/* 2. Main Header */}
+      <header className="bg-white dark:bg-[#0a0a0a] border-b-2 border-black dark:border-neutral-800 sticky top-0 z-30 shadow-xs transition-colors duration-200">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
           {/* Logo & Brand */}
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-[#261e16] via-[#c27803] to-[#f59e0b] flex items-center justify-center font-heading font-extrabold text-white text-xl shadow-md shadow-amber-600/20 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3.5">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-black text-white dark:bg-white dark:text-black flex items-center justify-center font-heading font-extrabold text-lg sm:text-xl shadow-md shrink-0">
               🎓
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-heading font-extrabold text-slate-900 dark:text-white text-base sm:text-lg tracking-tight uppercase">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <h1 className="font-heading font-extrabold text-black dark:text-white text-sm sm:text-base md:text-lg tracking-tight uppercase truncate max-w-[180px] sm:max-w-none">
                   {centerName}
                 </h1>
-                <span className="px-2 py-0.5 bg-[#f59e0b] text-white font-heading font-bold text-[10px] rounded tracking-wide uppercase">
+                <span className="px-1.5 sm:px-2 py-0.5 bg-black text-white dark:bg-white dark:text-black font-heading font-bold text-[9px] sm:text-[10px] rounded tracking-wide uppercase">
                   LMS
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium tracking-wide">
+              <p className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 font-medium tracking-wide truncate">
                 {t("studentPortal")} &bull; Academic Excellence System
               </p>
             </div>
           </div>
 
           {/* Student Profile Widget */}
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-2.5 sm:gap-3.5">
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById("student-notification-hub");
+                if (el) el.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="px-3 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-900 dark:hover:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-black dark:text-white text-xs font-heading font-bold flex items-center gap-1.5 transition cursor-pointer"
+              title={isVi ? "Xem thông báo điểm số, lịch nghỉ học, học phí" : "View notifications"}
+            >
+              <span>🔔</span>
+              <span className="hidden md:inline">{isVi ? "Thông báo" : "Alerts"}</span>
+            </button>
+
             <div className="hidden sm:flex flex-col text-right">
-              <span className="text-xs font-heading font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-heading font-bold text-black dark:text-white">
                 {studentProfile?.fullName || currentUser?.displayName || "Student"}
               </span>
-              <span className="text-[11px] font-mono font-semibold text-[#c27803]">
+              <span className="text-[11px] font-mono font-bold num-blue">
                 ID: {studentProfile?.studentId || currentUser?.email?.split("@")[0]}
               </span>
             </div>
 
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#c27803] to-[#f59e0b] text-white flex items-center justify-center font-heading font-bold text-sm shadow-xs border-2 border-white ring-2 ring-[#c27803]/30">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black text-white dark:bg-white dark:text-black flex items-center justify-center font-heading font-bold text-xs sm:text-sm shadow-xs border-2 border-black dark:border-white">
               {(studentProfile?.fullName || currentUser?.email || "S").charAt(0).toUpperCase()}
             </div>
           </div>
@@ -159,7 +172,7 @@ export const StudentLayout = ({ children, studentProfile, onSwitchToAdminView, o
       </header>
 
       {/* 3. Main Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 lg:p-8 space-y-5 sm:space-y-6">
         {children}
       </main>
 

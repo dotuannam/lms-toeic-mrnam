@@ -261,8 +261,9 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
   const testimonials = content.testimonials && content.testimonials.length > 0 ? content.testimonials : STUDENT_TESTIMONIALS;
 
   // Navigation & Modal States
-  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(() => (typeof window !== "undefined" && Boolean(window.electronAPI?.isElectron)));
   const [showCvModal, setShowCvModal] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTabCareer, setActiveTabCareer] = useState(0);
 
   // Navigate to Placement Test (handles both standalone and GitHub Pages subpath)
@@ -281,7 +282,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
   };
 
   // Login Form State
-  const [loginTab, setLoginTab] = useState("student"); // "student" | "admin"
+  const [loginTab, setLoginTab] = useState(() => (typeof window !== "undefined" && window.electronAPI?.isElectron ? "admin" : "student"));
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
@@ -434,6 +435,8 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
       const msg = err.message || "";
       if (msg.includes("user-not-found") || msg.includes("wrong-password") || msg.includes("invalid-credential")) {
         setLoginError("Email hoặc mật khẩu không chính xác.");
+      } else if (msg.includes("invalid-action") || msg.includes("action is invalid")) {
+        setLoginError("Thao tác xác thực không hợp lệ. Vui lòng kiểm tra lại thông tin đăng nhập.");
       } else {
         setLoginError(msg || "Đăng nhập thất bại. Vui lòng thử lại.");
       }
@@ -450,8 +453,13 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
       setShowLoginModal(false);
       if (onGoToPortal) onGoToPortal();
     } catch (err) {
-      if (!err.message?.includes("popup-closed")) {
-        setLoginError(err.message || "Đăng nhập Google không thành công.");
+      const msg = err.message || "";
+      if (!msg.includes("popup-closed")) {
+        if (msg.includes("invalid-action") || msg.includes("action is invalid") || msg.includes("unauthorized-domain")) {
+          setLoginError("Xác thực Google bị chặn hoặc phiên không hợp lệ. Vui lòng đăng nhập bằng Email Quản Trị & Mật khẩu bên dưới.");
+        } else {
+          setLoginError(msg || "Đăng nhập Google không thành công.");
+        }
       }
     } finally {
       setLoginLoading(false);
@@ -797,9 +805,13 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
             {toggles.showPlacementTest !== false && (
               <button
                 onClick={handleOpenPlacementTest}
-                className="text-amber-800 hover:text-amber-950 font-extrabold transition cursor-pointer"
+                className="relative inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-black text-white hover:bg-neutral-800 font-heading font-black text-xs uppercase tracking-wider shadow-lg ring-2 ring-black ring-offset-2 transition-all transform hover:-translate-y-0.5 cursor-pointer"
               >
-                Đánh Giá Năng Lực
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                <span>🎯 Kiểm Tra Đầu Vào</span>
+                <span className="px-1.5 py-0.5 rounded bg-white font-mono font-black text-[10px] num-amber">
+                  10P
+                </span>
               </button>
             )}
             {toggles.showBookingForm !== false && (
@@ -821,37 +833,161 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           </div>
 
           {/* Right Action Buttons */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             {toggles.showCvPrint !== false && (
               <button
                 onClick={() => setShowCvModal(true)}
-                className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-neutral-300 text-neutral-800 text-xs font-bold hover:bg-neutral-100 transition cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-neutral-300 text-neutral-800 text-xs font-bold hover:bg-neutral-100 transition cursor-pointer"
                 title="Xem và in sơ yếu lý lịch chuẩn"
               >
                 <IconFileText className="w-3.5 h-3.5 text-neutral-700" />
-                <span>In CV (Print)</span>
+                <span className="hidden md:inline">In CV (Print)</span>
+                <span className="md:hidden">CV</span>
               </button>
             )}
 
             {currentUser ? (
               <button
                 onClick={onGoToPortal}
-                className="px-4 py-2 bg-[#1A1A1A] hover:bg-neutral-800 text-white rounded-xl text-xs font-heading font-bold uppercase tracking-wider shadow-md hover:shadow-lg transition cursor-pointer flex items-center gap-2"
+                className="px-3 py-1.5 sm:px-4 sm:py-2 bg-[#1A1A1A] hover:bg-neutral-800 text-white rounded-xl text-xs font-heading font-bold uppercase tracking-wider shadow-md hover:shadow-lg transition cursor-pointer flex items-center gap-1.5 sm:gap-2"
               >
                 <IconRocket className="w-3.5 h-3.5 text-amber-400" />
-                <span>Vào Portal ({isStaff ? "Admin" : "Học Viên"})</span>
+                <span className="hidden sm:inline">Vào Portal ({isStaff ? "Admin" : "Học Viên"})</span>
+                <span className="sm:hidden">Portal</span>
               </button>
             ) : (
               <button
                 onClick={() => setShowLoginModal(true)}
-                className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 rounded-xl text-xs font-heading font-black uppercase tracking-wider shadow-md hover:shadow-amber-500/25 transition cursor-pointer flex items-center gap-2"
+                className="px-3 py-1.5 sm:px-4 sm:py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 rounded-xl text-xs font-heading font-black uppercase tracking-wider shadow-md hover:shadow-amber-500/25 transition cursor-pointer flex items-center gap-1.5 sm:gap-2"
               >
                 <IconLock className="w-3.5 h-3.5 text-slate-950" />
                 <span>Đăng Nhập</span>
               </button>
             )}
+
+            {/* Mobile Hamburger Menu Toggle */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="lg:hidden p-2 rounded-xl text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 transition cursor-pointer"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? (
+                <IconX className="w-5 h-5 text-neutral-900" />
+              ) : (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              )}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Dropdown Menu (Portrait & Landscape Mobile Browsers) */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden bg-[#FAF9F6] border-t border-neutral-200 px-4 py-3.5 space-y-2.5 shadow-lg max-h-[75vh] overflow-y-auto">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pb-2.5 border-b border-neutral-200 text-xs font-bold uppercase tracking-wider">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openAndScrollTo("about", "about");
+                }}
+                className="p-2.5 rounded-xl text-left hover:bg-neutral-100 text-neutral-800 transition flex items-center gap-2"
+              >
+                <span>👤</span>
+                <span>Giới thiệu</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openAndScrollTo("courses", coursesRef);
+                }}
+                className="p-2.5 rounded-xl text-left hover:bg-neutral-100 text-neutral-800 transition flex items-center gap-2"
+              >
+                <span>📚</span>
+                <span>Khóa học</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openAndScrollTo("experience", "experience");
+                }}
+                className="p-2.5 rounded-xl text-left hover:bg-neutral-100 text-neutral-800 transition flex items-center gap-2"
+              >
+                <span>💼</span>
+                <span>Kinh nghiệm</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openAndScrollTo("testimonials", "testimonials");
+                }}
+                className="p-2.5 rounded-xl text-left hover:bg-neutral-100 text-neutral-800 transition flex items-center gap-2"
+              >
+                <span>⭐</span>
+                <span>Học viên</span>
+              </button>
+              {toggles.showBookingForm !== false && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openAndScrollTo("booking", bookingRef);
+                  }}
+                  className="p-2.5 rounded-xl text-left hover:bg-neutral-100 text-neutral-800 transition flex items-center gap-2"
+                >
+                  <span>📅</span>
+                  <span>Hẹn lịch</span>
+                </button>
+              )}
+              {toggles.showContactForm !== false && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openAndScrollTo("contact", "contact");
+                  }}
+                  className="p-2.5 rounded-xl text-left hover:bg-neutral-100 text-neutral-800 transition flex items-center gap-2"
+                >
+                  <span>✉️</span>
+                  <span>Liên hệ</span>
+                </button>
+              )}
+            </div>
+
+            {toggles.showPlacementTest !== false && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleOpenPlacementTest();
+                }}
+                className="w-full py-3 px-4 bg-black hover:bg-neutral-800 text-white rounded-xl text-xs font-heading font-black uppercase tracking-wider transition flex items-center justify-center gap-2 shadow-lg ring-2 ring-black ring-offset-2"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                <span>🎯 Kiểm Tra Đầu Vào TOEIC (<span className="font-mono num-amber">10</span> Phút)</span>
+              </button>
+            )}
+
+            {toggles.showCvPrint !== false && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowCvModal(true);
+                }}
+                className="w-full py-2 px-3 border border-neutral-300 text-neutral-700 hover:bg-neutral-100 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2"
+              >
+                <IconFileText className="w-3.5 h-3.5 text-neutral-700" />
+                <span>Xem Sơ Yếu Lý Lịch (CV)</span>
+              </button>
+            )}
+          </div>
+        )}
       </nav>
 
       {/* =========================================================================
@@ -875,42 +1011,59 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                 {hero.subHeadline || teacher.bioShort}
               </p>
 
-              {/* CTAs */}
-              <div className="flex flex-wrap gap-3.5 pt-2">
-                {toggles.showPlacementTest !== false && (
-                  <button
-                    onClick={handleOpenPlacementTest}
-                    className="px-6 py-3.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-heading font-black text-xs uppercase tracking-wider rounded-xl shadow-lg hover:shadow-amber-500/30 transition-all transform hover:-translate-y-0.5 cursor-pointer flex items-center gap-2.5"
-                  >
-                    <IconClipboardCheck className="w-4 h-4 text-slate-950" />
-                    <span>{hero.primaryCta || "Đánh giá năng lực của bạn ngay! →"}</span>
-                  </button>
-                )}
+              {/* CTAs - Ultra Prominent Placement Test Button */}
+              {toggles.showPlacementTest !== false && (
+                <div className="pt-2">
+                  <div className="inline-block relative group">
+                    <div className="absolute -inset-1 rounded-2xl bg-black/20 blur-md group-hover:bg-black/30 transition duration-300 pointer-events-none"></div>
+                    <button
+                      onClick={handleOpenPlacementTest}
+                      className="relative w-full sm:w-auto px-7 py-4 bg-black hover:bg-neutral-900 text-white font-heading font-black text-sm sm:text-base uppercase tracking-wider rounded-2xl shadow-2xl ring-4 ring-black/15 hover:ring-black/30 transition-all transform hover:-translate-y-1 cursor-pointer flex items-center justify-center gap-3.5 border-2 border-black"
+                    >
+                      <span className="flex h-3 w-3 relative shrink-0">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                      </span>
+                      <IconClipboardCheck className="w-5 h-5 text-white shrink-0" />
+                      <span>KIỂM TRA ĐẦU VÀO MIỄN PHÍ (<span className="font-mono num-amber">10</span> PHÚT)</span>
+                      <span className="px-2 py-0.5 rounded-lg bg-white text-black font-mono text-xs font-black num-emerald">
+                        17 CÂU →
+                      </span>
+                    </button>
+                  </div>
+                  <p className="text-[11px] font-bold text-neutral-600 mt-2 flex items-center gap-1.5">
+                    <span>⚡ Chấm điểm tự động tức thì</span>
+                    <span>•</span>
+                    <span>Phân tích trình độ <strong className="font-mono num-amber">450+ / 550+ / 650+</strong> chuẩn ETS</span>
+                  </p>
+                </div>
+              )}
 
+              <div className="flex flex-wrap gap-3 pt-1">
                 {toggles.showBookingForm !== false && (
                   <button
                     onClick={() => openAndScrollTo("booking", bookingRef)}
-                    className="px-6 py-3.5 bg-white hover:bg-neutral-100 text-neutral-900 font-heading font-bold text-xs uppercase tracking-wider rounded-xl border border-neutral-300 shadow-xs transition cursor-pointer flex items-center gap-2"
+                    className="px-6 py-3.5 bg-white hover:bg-neutral-100 text-black font-heading font-bold text-xs uppercase tracking-wider rounded-xl border-2 border-black shadow-xs transition cursor-pointer flex items-center gap-2"
                   >
-                    <IconCalendar className="w-4 h-4 text-neutral-700" />
+                    <IconCalendar className="w-4 h-4 text-black" />
                     <span>{hero.secondaryCta || "Hẹn Lịch Tư Vấn 1-1"}</span>
                   </button>
                 )}
 
                 <button
                   onClick={() => openAndScrollTo("courses", coursesRef)}
-                  className="px-5 py-3.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-heading font-bold text-xs uppercase tracking-wider rounded-xl border border-neutral-300 shadow-xs transition cursor-pointer flex items-center gap-2"
+                  className="px-5 py-3.5 bg-neutral-100 hover:bg-neutral-200 text-black font-heading font-bold text-xs uppercase tracking-wider rounded-xl border border-neutral-300 shadow-xs transition cursor-pointer flex items-center gap-2"
                 >
-                  <IconBookOpen className="w-4 h-4 text-neutral-700" />
+                  <IconBookOpen className="w-4 h-4 text-black" />
                   <span>Xem Khóa Học</span>
                 </button>
 
                 {!currentUser && (
                   <button
                     onClick={() => setShowLoginModal(true)}
-                    className="px-5 py-3.5 bg-neutral-900 hover:bg-neutral-800 text-white font-heading font-bold text-xs uppercase tracking-wider rounded-xl shadow-xs transition cursor-pointer flex items-center gap-2"
+                    className="px-5 py-3.5 bg-neutral-900 hover:bg-black text-white font-heading font-bold text-xs uppercase tracking-wider rounded-xl shadow-xs transition cursor-pointer flex items-center gap-2"
                   >
-                    <IconLock className="w-4 h-4 text-amber-400" />
+                    <IconLock className="w-4 h-4 text-white" />
                     <span>Đăng Nhập Portal</span>
                   </button>
                 )}
@@ -959,19 +1112,19 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
 
                   {/* Highlights Grid */}
                   <div className="grid grid-cols-2 gap-3 pt-2 border-t border-neutral-100">
-                    <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-200 text-center">
+                    <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-300 text-center">
                       <span className="text-[10px] uppercase font-extrabold text-neutral-700 block tracking-wider">
                         TOEIC Score
                       </span>
-                      <span className="text-2xl font-heading font-black text-amber-600">
+                      <span className="text-2xl font-heading font-black font-mono num-amber">
                         {toeicStat.includes("/") ? toeicStat : `${toeicStat} / 990`}
                       </span>
                     </div>
-                    <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-200 text-center">
+                    <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-300 text-center">
                       <span className="text-[10px] uppercase font-extrabold text-neutral-700 block tracking-wider">
                         Học Viên Đã Dạy
                       </span>
-                      <span className="text-2xl font-heading font-black text-neutral-950">
+                      <span className="text-2xl font-heading font-black font-mono num-emerald">
                         {studentsStat}
                       </span>
                     </div>
@@ -1028,27 +1181,31 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           <div className="py-8 bg-white border-t border-neutral-200/60 animate-fadeIn">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                {stats.map((stat, idx) => (
-                  <div
-                    key={idx}
-                    className="p-5 rounded-2xl bg-[#FAF9F6] border border-neutral-200 hover:border-amber-400 transition-colors space-y-2"
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-[10px] uppercase tracking-wider font-extrabold text-neutral-700 font-mono">
-                        {stat.label}
-                      </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold border border-amber-300 shrink-0">
-                        {stat.badge}
-                      </span>
+                {stats.map((stat, idx) => {
+                  const numColorClasses = ["num-emerald", "num-amber", "num-blue", "num-rose"];
+                  const numColor = numColorClasses[idx % numColorClasses.length];
+                  return (
+                    <div
+                      key={idx}
+                      className="p-5 rounded-2xl bg-white border-2 border-black transition-colors space-y-2 shadow-xs"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] uppercase tracking-wider font-extrabold text-neutral-700 font-mono">
+                          {stat.label}
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-black text-white font-extrabold shrink-0">
+                          {stat.badge}
+                        </span>
+                      </div>
+                      <div className={`text-3xl font-heading font-black font-mono ${numColor}`}>
+                        {stat.value}
+                      </div>
+                      <p className="text-xs text-neutral-700 font-medium leading-snug">
+                        {stat.subtext}
+                      </p>
                     </div>
-                    <div className="text-3xl font-heading font-black text-neutral-950">
-                      {stat.value}
-                    </div>
-                    <p className="text-xs text-neutral-700 font-medium leading-snug">
-                      {stat.subtext}
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               {renderBottomCollapseButton("stats", "stats")}
             </div>
@@ -1955,8 +2112,8 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           12. INTEGRATED LOGIN MODAL
       ========================================================================= */}
       {showLoginModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-neutral-200 relative animate-scaleUp">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto animate-fadeIn">
+          <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl border border-neutral-200 relative animate-scaleUp max-h-[92vh] overflow-y-auto my-auto">
             {/* Close button */}
             <button
               onClick={() => setShowLoginModal(false)}
@@ -2098,8 +2255,8 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           13. RESET PASSWORD MODAL
       ========================================================================= */}
       {showResetPassword && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-neutral-200 animate-scaleUp">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-neutral-200 animate-scaleUp max-h-[90vh] overflow-y-auto my-auto">
             <h3 className="text-lg font-serif font-bold text-neutral-950 mb-2">
               Khôi Phục Mật Khẩu
             </h3>
@@ -2281,6 +2438,29 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Floating Quick-Access Placement Test CTA Pill */}
+      {toggles.showPlacementTest !== false && (
+        <div className="fixed bottom-5 right-5 z-40">
+          <button
+            type="button"
+            onClick={handleOpenPlacementTest}
+            className="group flex items-center gap-2.5 px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl bg-black hover:bg-neutral-900 text-white border-2 border-white shadow-2xl ring-2 ring-black transition-all transform hover:-translate-y-1 cursor-pointer"
+            title="Làm bài Kiểm tra đầu vào TOEIC miễn phí trong 10 phút"
+          >
+            <span className="flex h-2.5 w-2.5 relative shrink-0">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+            <span className="font-heading font-black text-xs uppercase tracking-wider">
+              🎯 Kiểm Tra Đầu Vào (<span className="font-mono num-amber">10P</span>)
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-white text-black font-mono text-[10px] font-black num-emerald">
+              FREE →
+            </span>
+          </button>
         </div>
       )}
 

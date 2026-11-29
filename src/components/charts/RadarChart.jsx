@@ -33,8 +33,11 @@ export const RadarChart = ({ normalizedData = {}, rawData = {}, testType = "IELT
     const strokeDashoffset = circumference - (pct / 100) * circumference;
 
     return (
-      <div className="flex flex-col items-center justify-center p-2">
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="overflow-visible select-none">
+      <div className="flex flex-col items-center justify-center p-2 w-full max-w-full">
+        <svg
+          viewBox={`0 0 ${size} ${size}`}
+          className="w-full max-w-[260px] sm:max-w-[320px] h-auto overflow-visible select-none"
+        >
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -144,12 +147,10 @@ export const RadarChart = ({ normalizedData = {}, rawData = {}, testType = "IELT
   const dataPolygon = dataPoints.map((pt) => `${pt.x},${pt.y}`).join(" ");
 
   return (
-    <div className="flex flex-col items-center justify-center p-2">
+    <div className="flex flex-col items-center justify-center p-2 w-full max-w-full">
       <svg
-        width={size}
-        height={size}
         viewBox={`0 0 ${size} ${size}`}
-        className="overflow-visible select-none"
+        className="w-full max-w-[280px] sm:max-w-[320px] h-auto overflow-visible select-none"
       >
         {/* Background Grid Rings */}
         {gridPolygons.map((poly, idx) => (

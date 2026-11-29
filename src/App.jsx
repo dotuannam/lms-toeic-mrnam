@@ -16,10 +16,12 @@ import { WebsiteAdminPage } from "./pages/admin/WebsiteAdminPage";
 import { StaffManagementPage } from "./pages/admin/StaffManagementPage";
 import { LearningResourcesPage } from "./pages/admin/LearningResourcesPage";
 import { VocabGamesAdminPage } from "./pages/admin/VocabGamesAdminPage";
+import { FeedbackAdminPage } from "./pages/admin/FeedbackAdminPage";
 import { StudentDashboard } from "./pages/student/StudentDashboard";
 import { LandingPage } from "./components/landing/LandingPage";
 import { PlacementTestPage } from "./pages/placement/PlacementTestPage";
 import { GlobalAnnouncementBanner } from "./components/common/GlobalAnnouncementBanner";
+import { DesktopTitleBar } from "./components/layout/DesktopTitleBar";
 
 const AppContent = () => {
   const { currentUser, role, isStaff, userProfile, loading } = useAuth();
@@ -100,9 +102,12 @@ const AppContent = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#1c1610] flex flex-col items-center justify-center text-white">
-        <div className="w-12 h-12 border-4 border-[#c27803] border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="text-sm font-heading font-bold tracking-wider uppercase text-amber-200">Initializing LMS Platform...</p>
+      <div className="min-h-screen bg-[#1c1610] flex flex-col text-white">
+        <DesktopTitleBar />
+        <div className="flex-1 flex flex-col items-center justify-center">
+          <div className="w-12 h-12 border-4 border-[#c27803] border-t-transparent rounded-full animate-spin mb-4"></div>
+          <p className="text-sm font-heading font-bold tracking-wider uppercase text-amber-200">Initializing LMS Platform...</p>
+        </div>
       </div>
     );
   }
@@ -111,6 +116,7 @@ const AppContent = () => {
   if (currentRoute === "placement-test") {
     return (
       <div className="min-h-screen flex flex-col">
+        <DesktopTitleBar />
         <GlobalAnnouncementBanner />
         <PlacementTestPage
           onBackToHome={navigateToHome}
@@ -126,6 +132,7 @@ const AppContent = () => {
   if (!currentUser) {
     return (
       <div className="min-h-screen flex flex-col">
+        <DesktopTitleBar />
         <GlobalAnnouncementBanner />
         <LandingPage
           onGoToPortal={() => {}}
@@ -139,6 +146,7 @@ const AppContent = () => {
   if (viewMode === "landing") {
     return (
       <div className="min-h-screen flex flex-col">
+        <DesktopTitleBar />
         <GlobalAnnouncementBanner />
         <div className="bg-[#261e16] text-amber-100 px-4 py-2.5 flex items-center justify-between text-xs font-semibold shadow-md border-b border-[#c27803]/40 sticky top-0 z-50">
           <div className="flex items-center gap-2">
@@ -166,6 +174,7 @@ const AppContent = () => {
   if (isStaff && viewMode === "admin") {
     return (
       <div className="relative min-h-screen flex flex-col">
+        <DesktopTitleBar />
         <GlobalAnnouncementBanner />
         <AdminLayout
           activeTab={adminTab}
@@ -179,6 +188,7 @@ const AppContent = () => {
           {adminTab === "scores" && <ScoresPage />}
           {adminTab === "finance" && <FinancePage />}
           {adminTab === "reports" && <ReportsPage />}
+          {adminTab === "feedbacks" && <FeedbackAdminPage />}
           {/* Tạm ẩn Kho học liệu mô phỏng cho đến khi hoàn thiện tài liệu chính thức */}
           {/* adminTab === "resources" && <LearningResourcesPage /> */}
           {adminTab === "vocab-games" && <VocabGamesAdminPage />}
@@ -196,6 +206,7 @@ const AppContent = () => {
   // Student Portal View (Default for students, or preview for admins/staff)
   return (
     <div className="relative min-h-screen flex flex-col">
+      <DesktopTitleBar />
       <GlobalAnnouncementBanner />
       {isStaff && (
         <div className="bg-[#261e16] text-amber-100 px-4 py-2.5 flex items-center justify-between text-xs font-semibold shadow-md border-b border-[#c27803]/40 sticky top-0 z-50">

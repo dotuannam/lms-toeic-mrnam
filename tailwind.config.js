@@ -6,17 +6,17 @@ export default {
     extend: {
       colors: {
         clever: {
-          primary: "#c27803", // Vàng đất chủ đạo (Warm Earth Ochre)
-          primaryHover: "#92400e", // Vàng đất đậm khi hover
-          cyan: "#d97706", // Vàng đất ấm
-          dark: "#261e16", // Nâu đen đất ấm (thay cho xanh đen lạnh)
-          darker: "#1c1610", // Nâu đen đất đậm
-          accent: "#b45309", // Vàng đất terracotta
-          gold: "#f59e0b", // Vàng hổ phách sáng
-          bg: "#faf7f2", // Nền be đất ấm sáng
+          primary: "#0a0a0a", // Đen tuyền tương phản cao (High-Contrast Black)
+          primaryHover: "#262626", // Đen xám đậm khi hover
+          cyan: "#171717", // Monochrome dark
+          dark: "#0a0a0a", // Đen chủ đạo
+          darker: "#000000", // Đen tuyệt đối
+          accent: "#171717", // Monochrome accent
+          gold: "#0a0a0a", // Monochrome primary
+          bg: "#ffffff", // Nền trắng tinh khiết
           surface: "#ffffff",
-          muted: "#78716c", // Stone muted ấm
-          border: "#e7e2d9", // Đường viền be ấm
+          muted: "#525252", // Xám trung tính rõ nét
+          border: "#e5e5e5", // Đường viền xám nhạt sắc nét
         },
       },
       fontFamily: {

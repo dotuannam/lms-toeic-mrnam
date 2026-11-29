@@ -14,6 +14,7 @@ import {
 import { db } from "../config/firebase";
 import { logActivity, ACTION_TYPES } from "./auditLogService";
 import { getClassroomGrades } from "./api";
+import { createStudentNotification } from "./notificationService";
 
 const COLLECTION_NAME = "scores";
 
@@ -314,6 +315,24 @@ export const saveBatchScores = async ({
   }
 
   await batch.commit();
+
+  // Automatically push a Score Graded notification to students of this class
+  try {
+    await createStudentNotification({
+      type: "score",
+      targetType: "class",
+      classId: classId || "ALL",
+      classCode: testType || "ĐIỂM MỚI",
+      className: testTitle || "Bài kiểm tra",
+      title: `Điểm số mới đã được chấm: ${testTitle}`,
+      message: `Giảng viên vừa hoàn tất chấm điểm bài kiểm tra "${testTitle}" (${testType}) ngày ${testDate}. Hãy kiểm tra kết quả chi tiết trên bảng điểm của bạn.`,
+      highlightNumber: `${entries.length} HV`,
+      eventDate: testDate || "",
+      createdBy: "Hệ thống Chấm điểm",
+    });
+  } catch (nErr) {
+    console.warn("Could not emit automatic score notification:", nErr);
+  }
 
   logActivity({
     action: ACTION_TYPES.SCORE_SAVE,

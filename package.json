@@ -1,15 +1,57 @@
 {
   "name": "lms-web-app",
+  "description": "Trung Tâm Quản Trị LMS TOEIC Mr Nam - Ứng dụng Desktop PC dành cho Ban Quản Trị & Giảng Viên",
+  "author": "Mr. Đỗ Tuấn Nam",
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "vite build && node -e \"require('fs').copyFileSync('dist/index.html', 'dist/404.html')\"",
     "preview": "vite preview",
+    "electron:dev": "concurrently -k \"npm run dev -- --no-open\" \"wait-on tcp:3000 && cross-env ELECTRON_DEV=true electron .\"",
+    "electron:build": "npm run build && electron-builder",
+    "electron:pack": "npm run build && electron-builder --dir",
     "deploy:gh": "npm run build && gh-pages -d dist -b gh-pages",
     "deploy:firebase": "npm run build && firebase deploy --only hosting",
     "deploy:all": "npm run build && gh-pages -d dist -b gh-pages && firebase deploy --only hosting"
+  },
+  "build": {
+    "appId": "com.mrnamtoeic.lmsadmin",
+    "productName": "LMS Admin TOEIC Mr Nam",
+    "copyright": "Copyright © 2026 TOEIC Mr. Nam",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "electron/assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "LMS Admin TOEIC Mr Nam"
+    }
   },
   "dependencies": {
     "firebase": "^10.12.0",
@@ -21,9 +63,14 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.0",
     "autoprefixer": "^10.4.19",
+    "concurrently": "^10.0.6",
+    "cross-env": "^10.1.0",
+    "electron": "^45.2.3",
+    "electron-builder": "^26.18.0",
     "gh-pages": "^6.3.0",
     "postcss": "^8.4.38",
     "tailwindcss": "^3.4.4",
-    "vite": "^5.2.11"
+    "vite": "^5.2.11",
+    "wait-on": "^9.5.1"
   }
 }

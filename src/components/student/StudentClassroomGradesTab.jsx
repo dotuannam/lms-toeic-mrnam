@@ -353,11 +353,11 @@ export const StudentClassroomGradesTab = ({
       {/* 3. TOOLBAR: FILTER PILLS + SEARCH INPUT */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none sm:flex-wrap">
           <button
             type="button"
             onClick={() => setActiveFilter("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition whitespace-nowrap shrink-0 ${
               activeFilter === "all"
                 ? "bg-[#261e16] text-white shadow-2xs"
                 : "text-slate-600 hover:bg-slate-100"
@@ -368,7 +368,7 @@ export const StudentClassroomGradesTab = ({
           <button
             type="button"
             onClick={() => setActiveFilter("graded")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition whitespace-nowrap shrink-0 ${
               activeFilter === "graded"
                 ? "bg-emerald-600 text-white shadow-2xs"
                 : "text-slate-600 hover:bg-slate-100"
@@ -379,7 +379,7 @@ export const StudentClassroomGradesTab = ({
           <button
             type="button"
             onClick={() => setActiveFilter("turned_in")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition whitespace-nowrap shrink-0 ${
               activeFilter === "turned_in"
                 ? "bg-blue-600 text-white shadow-2xs"
                 : "text-slate-600 hover:bg-slate-100"
@@ -392,7 +392,7 @@ export const StudentClassroomGradesTab = ({
           <button
             type="button"
             onClick={() => setActiveFilter("assigned")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition whitespace-nowrap shrink-0 ${
               activeFilter === "assigned"
                 ? "bg-amber-600 text-white shadow-2xs"
                 : "text-slate-600 hover:bg-slate-100"

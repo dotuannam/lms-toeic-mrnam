@@ -360,7 +360,7 @@ export const StudentMaterialsTab = ({
         </div>
 
         {/* Filter Chips */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+        <div className="flex items-center gap-1.5 text-xs font-semibold overflow-x-auto pb-1 scrollbar-none sm:flex-wrap">
           {[
             { id: "all", label: t("filterAll"), icon: "🌟" },
             { id: "folders", label: t("filterFolders"), icon: "📁" },
@@ -375,7 +375,7 @@ export const StudentMaterialsTab = ({
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveFilter(cat.id)}
-                className={`px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 text-xs ${
+                className={`px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 ${
                   isActive
                     ? "bg-[#c27803] text-white font-heading font-bold shadow-sm"
                     : "bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium"

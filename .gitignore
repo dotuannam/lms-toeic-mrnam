@@ -37,3 +37,7 @@ discord-bot/node_modules/
 discord-bot/.env
 discord-bot/serviceAccountKey.json
 discord-bot/*.log
+
+# Desktop build outputs & cache
+release/
+__pycache__/
