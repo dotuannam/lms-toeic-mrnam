@@ -675,18 +675,18 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
               toggleSection(sectionKey);
             }
           }}
-          className={`w-full text-left p-5 sm:p-6 rounded-3xl border transition-all duration-200 cursor-pointer select-none group flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs hover:shadow-md ${
+          className={`w-full text-left p-5 sm:p-6 rounded-3xl border-2 transition-all duration-200 cursor-pointer select-none group flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs hover:shadow-md ${
             isOpen
-              ? "bg-white border-amber-400 ring-2 ring-amber-400/20 shadow-md"
-              : "bg-white hover:bg-amber-50/40 border-neutral-300 hover:border-amber-400/90"
+              ? "bg-white border-black shadow-md"
+              : "bg-white hover:bg-neutral-50 border-neutral-300 hover:border-black"
           }`}
         >
           <div className="flex items-start sm:items-center gap-4">
             <div
               className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-xs ${
                 isOpen
-                  ? "bg-amber-500 text-slate-950 font-bold"
-                  : "bg-amber-50 group-hover:bg-amber-100 text-amber-900 border border-amber-200"
+                  ? "bg-black text-white font-bold"
+                  : "bg-neutral-100 group-hover:bg-neutral-200 text-black border border-neutral-300"
               }`}
             >
               {icon}
@@ -694,11 +694,11 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
 
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-amber-900 font-black px-2 py-0.5 rounded-md bg-amber-100/90 border border-amber-300">
+                <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-black font-black px-2 py-0.5 rounded-md bg-neutral-100 border border-neutral-300">
                   {badge}
                 </span>
                 {isOpen ? (
-                  <span className="text-[10px] sm:text-[11px] font-mono text-emerald-700 font-bold flex items-center gap-1.5">
+                  <span className="text-[10px] sm:text-[11px] font-mono text-black font-bold flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                     Đang hiển thị
                   </span>
@@ -709,7 +709,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                 )}
               </div>
 
-              <h3 className="text-lg sm:text-2xl font-serif font-bold text-neutral-950 group-hover:text-amber-950 transition-colors">
+              <h3 className="text-lg sm:text-2xl font-serif font-bold text-black transition-colors">
                 {title}
               </h3>
 
@@ -721,14 +721,14 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
 
           <div className="flex items-center gap-2.5 shrink-0 self-end md:self-center pt-2 md:pt-0">
             {isOpen ? (
-              <span className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-heading font-black text-xs uppercase tracking-wider shadow-sm flex items-center gap-2 transition-transform duration-150">
+              <span className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-neutral-900 hover:bg-black text-white font-heading font-black text-xs uppercase tracking-wider shadow-sm flex items-center gap-2 transition-transform duration-150">
                 <span>Thu gọn</span>
-                <IconChevronUp className="w-4 h-4 text-amber-400" />
+                <IconChevronUp className="w-4 h-4 text-white" />
               </span>
             ) : (
-              <span className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 group-hover:from-amber-600 group-hover:to-amber-700 text-slate-950 font-heading font-black text-xs uppercase tracking-wider shadow-md hover:shadow-amber-500/25 flex items-center gap-2 transition-transform duration-150 group-hover:translate-x-0.5">
+              <span className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-black group-hover:bg-neutral-800 text-white font-heading font-black text-xs uppercase tracking-wider shadow-md flex items-center gap-2 transition-transform duration-150 group-hover:translate-x-0.5">
                 <span>Click to show</span>
-                <IconChevronDown className="w-4 h-4 text-slate-950" />
+                <IconChevronDown className="w-4 h-4 text-white" />
               </span>
             )}
           </div>
@@ -858,9 +858,9 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
             ) : (
               <button
                 onClick={() => setShowLoginModal(true)}
-                className="px-3 py-1.5 sm:px-4 sm:py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 rounded-xl text-xs font-heading font-black uppercase tracking-wider shadow-md hover:shadow-amber-500/25 transition cursor-pointer flex items-center gap-1.5 sm:gap-2"
+                className="px-3 py-1.5 sm:px-4 sm:py-2 bg-black hover:bg-neutral-800 text-white rounded-xl text-xs font-heading font-black uppercase tracking-wider shadow-md transition cursor-pointer flex items-center gap-1.5 sm:gap-2"
               >
-                <IconLock className="w-3.5 h-3.5 text-slate-950" />
+                <IconLock className="w-3.5 h-3.5 text-white" />
                 <span>Đăng Nhập</span>
               </button>
             )}
@@ -1171,7 +1171,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           sectionKey: "stats",
           id: "stats",
           refObj: statsRef,
-          icon: <IconBarChart className="w-6 h-6 text-amber-900" />,
+          icon: <IconBarChart className="w-6 h-6" />,
           badge: "Hiệu Quả & Số Liệu",
           title: "Thống Kê Đào Tạo & Thành Tựu Nổi Bật",
           summary: `${studentsStat} Học viên đã dạy • Điểm số ${toeicStat} • 95% Cam kết đạt mục tiêu • 8+ Năm kinh nghiệm`,
@@ -1221,7 +1221,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           sectionKey: "about",
           id: "about",
           refObj: aboutRef,
-          icon: <IconGraduationCap className="w-6 h-6 text-amber-900" />,
+          icon: <IconGraduationCap className="w-6 h-6" />,
           badge: "Trình Độ Học Thuật",
           title: "Học Vấn Sư Phạm & Chứng Chỉ Quốc Tế",
           summary: "Thạc sĩ Ngôn ngữ Anh (ĐH Sài Gòn) • Cử nhân Sư phạm • TOEIC 980 / 990 IIG Vietnam • TESOL Certified",
@@ -1337,7 +1337,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           sectionKey: "experience",
           id: "experience",
           refObj: experienceRef,
-          icon: <IconBriefcase className="w-6 h-6 text-amber-900" />,
+          icon: <IconBriefcase className="w-6 h-6" />,
           badge: "Kinh Nghiệm Thực Chiến",
           title: "Hành Trình Giảng Dạy & Điều Phối Chuyên Môn",
           summary: "8+ năm kinh nghiệm giảng dạy & điều phối học thuật tại các trung tâm & tổ chức đào tạo tiếng Anh uy tín",
@@ -1414,7 +1414,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           sectionKey: "courses",
           id: "courses",
           refObj: coursesRef,
-          icon: <IconBookOpen className="w-6 h-6 text-amber-900" />,
+          icon: <IconBookOpen className="w-6 h-6" />,
           badge: "Chương Trình Đào Tạo",
           title: "Các Khóa Luyện Thi TOEIC Nổi Bật (Cam Kết Đầu Ra)",
           summary: "4 lộ trình may đo: Khóa TOEIC 500+ (Mất gốc), 650+ (Tiêu chuẩn), 750+ (Bứt phá) & Khóa Kèm 1-1",
@@ -1514,7 +1514,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
             sectionKey: "placementTest",
             id: "placement-test",
             refObj: placementTestRef,
-            icon: <IconClipboardCheck className="w-6 h-6 text-amber-900" />,
+            icon: <IconClipboardCheck className="w-6 h-6" />,
             badge: "Định Vị Năng Lực Nhanh",
             title: "TOEIC Comprehensive Placement Test (10 Phút - Listening & Reading ETS)",
             summary: "Đánh giá chuyên sâu năng lực Nghe điền từ công sở và Đọc hiểu ngữ pháp trong 10 phút, tự động chấm điểm và gợi ý lộ trình bứt phá điểm số",
@@ -1568,12 +1568,12 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                         </div>
                       </div>
 
-                      {/* Prominent CTA Button */}
+                      {/* Prominent CTA Button inside Dark Card -> Crisp White Button with Black Text */}
                       <div className="pt-2">
                         <button
                           type="button"
                           onClick={handleOpenPlacementTest}
-                          className="px-8 py-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-heading font-black text-sm uppercase tracking-wider rounded-2xl shadow-xl hover:shadow-amber-500/30 transition-all transform hover:-translate-y-0.5 cursor-pointer inline-flex items-center gap-3"
+                          className="px-8 py-4 bg-white hover:bg-neutral-200 text-black font-heading font-black text-sm uppercase tracking-wider rounded-2xl shadow-xl transition-all transform hover:-translate-y-0.5 cursor-pointer inline-flex items-center gap-3"
                         >
                           <span>Đánh giá năng lực của bạn ngay!</span>
                           <span className="text-xl font-bold">→</span>
@@ -1584,30 +1584,30 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                     {/* Right Column: Visual Exam Structure Card */}
                     <div className="lg:col-span-5 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 p-6 space-y-4 text-left">
                       <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                        <span className="text-xs uppercase tracking-wider font-mono font-bold text-amber-400">
-                          Cấu Trúc Đề Thi 17 Câu
+                        <span className="text-xs uppercase tracking-wider font-mono font-bold text-white">
+                          Cấu Trúc Đề Thi <span className="num-amber">17</span> Câu
                         </span>
-                        <span className="px-2.5 py-0.5 bg-amber-500/20 text-amber-300 text-[11px] font-bold rounded-full">
-                          Chuẩn ETS 2026
+                        <span className="px-2.5 py-0.5 bg-white text-black text-[11px] font-bold rounded-full">
+                          Chuẩn ETS <span className="font-mono num-emerald">2026</span>
                         </span>
                       </div>
 
                       <div className="space-y-2.5 text-xs">
-                        <div className="p-2.5 bg-white/5 rounded-xl border border-white/5 flex items-center justify-between">
+                        <div className="p-2.5 bg-white/5 rounded-xl border border-white/10 flex items-center justify-between">
                           <span className="font-bold text-white">Part 3: Listening Cloze</span>
-                          <span className="text-amber-400 font-mono font-bold">10 Chỗ trống (Câu 1 - 10)</span>
+                          <span className="num-amber font-mono font-bold">10 Chỗ trống (Câu 1 - 10)</span>
                         </div>
-                        <div className="p-2.5 bg-white/5 rounded-xl border border-white/5 flex items-center justify-between">
+                        <div className="p-2.5 bg-white/5 rounded-xl border border-white/10 flex items-center justify-between">
                           <span className="font-bold text-white">Part 5: Incomplete Sentences</span>
-                          <span className="text-sky-400 font-mono font-bold">3 Câu (Câu 11 - 13)</span>
+                          <span className="num-blue font-mono font-bold">3 Câu (Câu 11 - 13)</span>
                         </div>
-                        <div className="p-2.5 bg-white/5 rounded-xl border border-white/5 flex items-center justify-between">
+                        <div className="p-2.5 bg-white/5 rounded-xl border border-white/10 flex items-center justify-between">
                           <span className="font-bold text-white">Part 6: Text Completion</span>
-                          <span className="text-emerald-400 font-mono font-bold">2 Câu (Câu 14 - 15)</span>
+                          <span className="num-emerald font-mono font-bold">2 Câu (Câu 14 - 15)</span>
                         </div>
-                        <div className="p-2.5 bg-white/5 rounded-xl border border-white/5 flex items-center justify-between">
+                        <div className="p-2.5 bg-white/5 rounded-xl border border-white/10 flex items-center justify-between">
                           <span className="font-bold text-white">Part 7: Reading Notice</span>
-                          <span className="text-purple-400 font-mono font-bold">2 Câu (Câu 16 - 17)</span>
+                          <span className="num-violet font-mono font-bold">2 Câu (Câu 16 - 17)</span>
                         </div>
                       </div>
 
@@ -1615,7 +1615,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                         <button
                           type="button"
                           onClick={handleOpenPlacementTest}
-                          className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-heading font-black text-xs uppercase tracking-wider rounded-xl transition shadow-md cursor-pointer flex items-center justify-center gap-2"
+                          className="w-full py-3 bg-white hover:bg-neutral-200 text-black font-heading font-black text-xs uppercase tracking-wider rounded-xl transition shadow-md cursor-pointer flex items-center justify-center gap-2"
                         >
                           <span>Mở Trang Làm Bài Thi →</span>
                         </button>
@@ -1640,7 +1640,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
             sectionKey: "booking",
             id: "booking",
             refObj: bookingRef,
-            icon: <IconMessageSquare className="w-6 h-6 text-amber-900" />,
+            icon: <IconMessageSquare className="w-6 h-6" />,
             badge: "Tư Vấn 1-1 Miễn Phí",
             title: "Đăng Ký Tư Vấn Lộ Trình 1-1 Cùng Mr. Đỗ Tuấn Nam",
             summary: "15 phút trao đổi trực tiếp qua Zalo để đánh giá điểm yếu và xác định lộ trình tăng điểm tối ưu",
@@ -1813,9 +1813,9 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                       <button
                         type="submit"
                         disabled={bookingLoading}
-                        className="w-full py-3.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-heading font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+                        className="w-full py-3.5 bg-black hover:bg-neutral-800 text-white font-heading font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
                       >
-                        <IconSend className="w-4 h-4 text-slate-950" />
+                        <IconSend className="w-4 h-4 text-white" />
                         <span>{bookingLoading ? "Đang gửi đăng ký..." : "Xác Nhận Đăng Ký Tư Vấn Qua Zalo →"}</span>
                       </button>
                     </div>
@@ -1837,7 +1837,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           sectionKey: "testimonials",
           id: "testimonials",
           refObj: testimonialsRef,
-          icon: <IconUsers className="w-6 h-6 text-amber-900" />,
+          icon: <IconUsers className="w-6 h-6" />,
           badge: "Chia Sẻ Học Viên",
           title: "Học Viên Thành Tựu & Đánh Giá Thực Tế",
           summary: "Cảm nhận & câu chuyện bứt phá điểm số TOEIC 650 - 900+ từ các học viên thực tế",
@@ -1907,7 +1907,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
             sectionKey: "contact",
             id: "contact",
             refObj: contactRef,
-            icon: <IconMail className="w-6 h-6 text-amber-900" />,
+            icon: <IconMail className="w-6 h-6" />,
             badge: "Kết Nối Trực Tiếp",
             title: "Gửi Lời Nhắn & Thông Tin Liên Hệ",
             summary: `Hotline/Zalo: ${content.contactInfo?.hotline || teacher.phone} • Email: ${content.contactInfo?.email || teacher.email} • Địa điểm & Form nhắn`,
@@ -2040,14 +2040,14 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-neutral-800">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-heading font-black text-sm">
+              <div className="w-10 h-10 rounded-xl bg-white text-black flex items-center justify-center font-heading font-black text-sm">
                 ĐN
               </div>
               <div>
                 <span className="font-heading font-black text-base text-white block">
                   Mr. {teacher.name}
                 </span>
-                <span className="text-[11px] text-amber-300 font-bold block">
+                <span className="text-[11px] text-neutral-300 font-bold block">
                   🎓 Thạc sĩ Ngôn ngữ Anh • TOEIC Trainer
                 </span>
               </div>

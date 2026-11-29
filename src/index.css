@@ -60,45 +60,126 @@
     @apply bg-white dark:bg-[#0a0a0a] rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs hover:shadow-md transition-all duration-200;
   }
 
-  /* Semantic Colored Number Utilities (chỉ giữ màu sắc ở các con số) */
+  /* Semantic Colored Number Utilities (High contrast on both Light and Dark surfaces) */
   .num-emerald {
-    color: #059669 !important;
+    color: #047857 !important;
   }
-  .dark .num-emerald {
+  .dark .num-emerald,
+  .bg-black .num-emerald,
+  .bg-neutral-900 .num-emerald,
+  .bg-neutral-800 .num-emerald,
+  [class*="from-[#261e16]"] .num-emerald,
+  [class*="from-[#1c1610]"] .num-emerald,
+  [class*="from-[#1C1610]"] .num-emerald,
+  .bg-\[\#14110E\] .num-emerald,
+  .bg-\[\#18130E\] .num-emerald {
     color: #34d399 !important;
+  }
+  .bg-white.num-emerald,
+  .bg-white .num-emerald,
+  .dark .bg-white.text-black .num-emerald,
+  .dark .dark\:bg-white .num-emerald {
+    color: #047857 !important;
   }
 
   .num-amber {
-    color: #d97706 !important;
+    color: #b45309 !important;
   }
-  .dark .num-amber {
+  .dark .num-amber,
+  .bg-black .num-amber,
+  .bg-neutral-900 .num-amber,
+  .bg-neutral-800 .num-amber,
+  [class*="from-[#261e16]"] .num-amber,
+  [class*="from-[#1c1610]"] .num-amber,
+  [class*="from-[#1C1610]"] .num-amber,
+  .bg-\[\#14110E\] .num-amber,
+  .bg-\[\#18130E\] .num-amber {
     color: #fbbf24 !important;
+  }
+  .bg-white.num-amber,
+  .bg-white .num-amber,
+  .dark .bg-white.text-black .num-amber,
+  .dark .dark\:bg-white .num-amber {
+    color: #b45309 !important;
   }
 
   .num-rose {
-    color: #e11d48 !important;
+    color: #be123c !important;
   }
-  .dark .num-rose {
+  .dark .num-rose,
+  .bg-black .num-rose,
+  .bg-neutral-900 .num-rose,
+  .bg-neutral-800 .num-rose,
+  [class*="from-[#261e16]"] .num-rose,
+  [class*="from-[#1c1610]"] .num-rose,
+  [class*="from-[#1C1610]"] .num-rose,
+  .bg-\[\#14110E\] .num-rose,
+  .bg-\[\#18130E\] .num-rose {
     color: #fb7185 !important;
+  }
+  .bg-white.num-rose,
+  .bg-white .num-rose,
+  .dark .bg-white.text-black .num-rose,
+  .dark .dark\:bg-white .num-rose {
+    color: #be123c !important;
   }
 
   .num-blue {
-    color: #2563eb !important;
+    color: #1d4ed8 !important;
   }
-  .dark .num-blue {
+  .dark .num-blue,
+  .bg-black .num-blue,
+  .bg-neutral-900 .num-blue,
+  .bg-neutral-800 .num-blue,
+  [class*="from-[#261e16]"] .num-blue,
+  [class*="from-[#1c1610]"] .num-blue,
+  [class*="from-[#1C1610]"] .num-blue,
+  .bg-\[\#14110E\] .num-blue,
+  .bg-\[\#18130E\] .num-blue {
     color: #60a5fa !important;
+  }
+  .bg-white.num-blue,
+  .bg-white .num-blue,
+  .dark .bg-white.text-black .num-blue,
+  .dark .dark\:bg-white .num-blue {
+    color: #1d4ed8 !important;
   }
 
   .num-violet {
-    color: #7c3aed !important;
+    color: #6d28d9 !important;
   }
-  .dark .num-violet {
-    color: #a78bfa !important;
+  .dark .num-violet,
+  .bg-black .num-violet,
+  .bg-neutral-900 .num-violet,
+  .bg-neutral-800 .num-violet,
+  [class*="from-[#261e16]"] .num-violet,
+  [class*="from-[#1c1610]"] .num-violet,
+  [class*="from-[#1C1610]"] .num-violet,
+  .bg-\[\#14110E\] .num-violet,
+  .bg-\[\#18130E\] .num-violet {
+    color: #c4b5fd !important;
+  }
+  .bg-white.num-violet,
+  .bg-white .num-violet,
+  .dark .bg-white.text-black .num-violet,
+  .dark .dark\:bg-white .num-violet {
+    color: #6d28d9 !important;
   }
 }
 
 /* ========================================================================= */
-/* MONOCHROME REMAPPING FOR LEGACY EARTH-TONE & TINTED BACKGROUNDS           */
+/* 1. HIDE DECORATIVE BLUR GLOW BLOBS (PREVENTS WHITE/COLORED BLOBS ON TEXT) */
+/* ========================================================================= */
+.blur-3xl.pointer-events-none,
+.blur-2xl.pointer-events-none,
+.blur-xl.pointer-events-none,
+.blur-md.pointer-events-none {
+  opacity: 0 !important;
+  display: none !important;
+}
+
+/* ========================================================================= */
+/* 2. MONOCHROME PAGE & HERO CONTAINER SURFACES                              */
 /* ========================================================================= */
 .bg-\[\#faf7f2\],
 .bg-\[\#FAF9F6\] {
@@ -109,53 +190,145 @@
 .bg-\[\#1c1610\],
 .bg-\[\#1C1610\],
 .bg-\[\#2B2015\],
+.bg-\[\#14110E\],
+.bg-\[\#18130E\],
 .bg-\[\#1A1A1A\],
-.bg-\[\#141414\] {
+.bg-\[\#141414\],
+[class*="from-[#261e16]"],
+[class*="from-[#1c1610]"],
+[class*="from-[#1C1610]"] {
+  background-image: none !important;
   background-color: #0a0a0a !important;
 }
 
+.bg-\[\#231C16\] {
+  background-color: #171717 !important;
+}
+
+/* ========================================================================= */
+/* 3. PRIMARY SOLID BUTTONS & ACTIVE TABS (HIGH-CONTRAST BLACK / WHITE)      */
+/* ========================================================================= */
 .bg-\[\#c27803\],
 .bg-\[\#b45309\],
 .bg-\[\#92400e\],
 .bg-\[\#d97706\],
-.bg-\[\#f59e0b\] {
+.bg-\[\#f59e0b\],
+.bg-amber-500,
+.bg-amber-600,
+.bg-amber-700,
+.from-amber-500,
+.from-amber-600 {
+  background-image: none !important;
   background-color: #0a0a0a !important;
+  color: #ffffff !important;
+}
+
+/* Ensure any text/icon inside a solid primary button on a light card is crisp white */
+.bg-\[\#c27803\].text-slate-950,
+.bg-amber-500.text-slate-950,
+.bg-amber-600.text-slate-950,
+.from-amber-500.text-slate-950,
+.bg-\[\#c27803\] > *:not(.bg-white):not([class*="num-"]),
+.bg-amber-500 > *:not(.bg-white):not([class*="num-"]),
+.bg-amber-600 > *:not(.bg-white):not([class*="num-"]),
+.from-amber-500 > *:not(.bg-white):not([class*="num-"]) {
   color: #ffffff !important;
 }
 
 .hover\:bg-\[\#c27803\]:hover,
 .hover\:bg-\[\#b45309\]:hover,
-.hover\:bg-\[\#92400e\]:hover {
+.hover\:bg-\[\#92400e\]:hover,
+.hover\:bg-amber-500:hover,
+.hover\:bg-amber-600:hover,
+.hover\:bg-black:hover {
+  background-image: none !important;
   background-color: #262626 !important;
   color: #ffffff !important;
 }
 
+.hover\:bg-\[\#c27803\]:hover > *:not(.bg-white):not([class*="num-"]),
+.hover\:bg-amber-600:hover > *:not(.bg-white):not([class*="num-"]),
+.hover\:text-white:hover {
+  color: #ffffff !important;
+}
+
+/* When primary buttons or active tabs sit INSIDE a dark container (Hero banner, Sidebar, Placement Test dark box),
+   invert them to crisp WHITE background with pure BLACK text so they pop with 100% contrast! */
+.bg-black .bg-\[\#c27803\],
+.bg-\[\#261e16\] .bg-\[\#c27803\],
+.bg-\[\#1c1610\] .bg-\[\#c27803\],
+.bg-\[\#14110E\] .bg-\[\#c27803\],
+.bg-\[\#18130E\] .bg-\[\#c27803\],
+[class*="from-[#261e16]"] .bg-\[\#c27803\],
+[class*="from-[#1c1610]"] .bg-\[\#c27803\],
+[class*="from-[#1C1610]"] .bg-\[\#c27803\],
+.bg-black .bg-amber-500,
+.bg-\[\#14110E\] .bg-amber-500,
+.bg-\[\#18130E\] .bg-amber-500,
+[class*="from-[#261e16]"] .bg-amber-500,
+[class*="from-[#1c1610]"] .bg-amber-500,
+[class*="from-[#1C1610]"] .bg-amber-500,
+.bg-black .from-amber-500,
+.bg-\[\#14110E\] .from-amber-500,
+.bg-\[\#18130E\] .from-amber-500,
+[class*="from-[#261e16]"] .from-amber-500,
+[class*="from-[#1c1610]"] .from-amber-500,
+[class*="from-[#1C1610]"] .from-amber-500 {
+  background-image: none !important;
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #ffffff !important;
+}
+
+.bg-black .bg-\[\#c27803\] > *:not([class*="num-"]),
+.bg-\[\#261e16\] .bg-\[\#c27803\] > *:not([class*="num-"]),
+.bg-\[\#1c1610\] .bg-\[\#c27803\] > *:not([class*="num-"]),
+.bg-\[\#14110E\] .bg-\[\#c27803\] > *:not([class*="num-"]),
+.bg-\[\#18130E\] .bg-\[\#c27803\] > *:not([class*="num-"]),
+[class*="from-[#261e16]"] .bg-\[\#c27803\] > *:not([class*="num-"]),
+[class*="from-[#1c1610]"] .bg-\[\#c27803\] > *:not([class*="num-"]),
+[class*="from-[#1C1610]"] .bg-\[\#c27803\] > *:not([class*="num-"]),
+.bg-black .bg-amber-500 > *:not([class*="num-"]),
+.bg-\[\#14110E\] .bg-amber-500 > *:not([class*="num-"]),
+.bg-\[\#18130E\] .bg-amber-500 > *:not([class*="num-"]),
+[class*="from-[#261e16]"] .bg-amber-500 > *:not([class*="num-"]),
+[class*="from-[#1c1610]"] .bg-amber-500 > *:not([class*="num-"]),
+[class*="from-[#1C1610]"] .bg-amber-500 > *:not([class*="num-"]),
+.bg-black .from-amber-500 > *:not([class*="num-"]),
+.bg-\[\#14110E\] .from-amber-500 > *:not([class*="num-"]),
+.bg-\[\#18130E\] .from-amber-500 > *:not([class*="num-"]),
+[class*="from-[#261e16]"] .from-amber-500 > *:not([class*="num-"]),
+[class*="from-[#1c1610]"] .from-amber-500 > *:not([class*="num-"]),
+[class*="from-[#1C1610]"] .from-amber-500 > *:not([class*="num-"]) {
+  color: #000000 !important;
+}
+
+/* ========================================================================= */
+/* 4. TRANSLUCENT & TINTED BADGES (CONTEXT-AWARE LIGHT VS DARK CONTAINERS)   */
+/* ========================================================================= */
+/* On Light Cards (Default) -> Light Gray #f5f5f5 with Black #0a0a0a text */
 .bg-\[\#c27803\]\/10,
 .bg-\[\#c27803\]\/15,
 .bg-\[\#c27803\]\/20,
 .bg-\[\#f59e0b\]\/10,
 .bg-\[\#20b2aa\]\/10,
-.bg-\[\#20b2aa\]\/20 {
-  background-color: #f5f5f5 !important;
-  color: #0a0a0a !important;
-}
-
-.border-\[\#c27803\],
-.border-\[\#c27803\]\/20,
-.border-\[\#c27803\]\/30,
-.border-\[\#c27803\]\/40,
-.border-\[\#2a354b\],
-.border-\[\#3d2d1e\],
-.border-\[\#3d3125\] {
-  border-color: #d4d4d4 !important;
-}
-
-/* Convert tinted card/badge backgrounds to high-contrast grayscale in Light Mode */
+.bg-\[\#20b2aa\]\/20,
+.bg-amber-500\/10,
+.bg-amber-500\/15,
+.bg-amber-500\/20,
+.bg-emerald-500\/20,
 .bg-amber-50,
+.bg-amber-50\/40,
+.bg-amber-50\/50,
+.bg-amber-50\/60,
 .bg-amber-50\/70,
 .bg-amber-50\/80,
+.bg-amber-50\/90,
 .bg-amber-100,
+.bg-amber-100\/60,
+.bg-amber-100\/70,
 .bg-amber-100\/90,
+.bg-amber-200,
 .bg-emerald-50,
 .bg-emerald-50\/80,
 .bg-emerald-100,
@@ -168,13 +341,77 @@
 .bg-sky-50,
 .bg-violet-50,
 .bg-purple-50 {
+  background-image: none !important;
   background-color: #f5f5f5 !important;
-  color: #0a0a0a !important;
+  color: #0a0a0a;
 }
 
+/* Inside Dark Banners/Containers -> Dark Charcoal #1f1f1f with crisp White #ffffff text */
+.bg-black .bg-\[\#c27803\]\/10,
+.bg-black .bg-\[\#c27803\]\/15,
+.bg-black .bg-\[\#c27803\]\/20,
+.bg-black .bg-\[\#20b2aa\]\/20,
+.bg-black .bg-amber-500\/10,
+.bg-black .bg-amber-500\/15,
+.bg-black .bg-amber-500\/20,
+.bg-black .bg-emerald-500\/20,
+.bg-\[\#261e16\] .bg-\[\#c27803\]\/15,
+.bg-\[\#261e16\] .bg-\[\#c27803\]\/20,
+.bg-\[\#261e16\] .bg-amber-500\/10,
+.bg-\[\#261e16\] .bg-amber-500\/15,
+.bg-\[\#261e16\] .bg-amber-500\/20,
+.bg-\[\#14110E\] .bg-amber-500\/10,
+.bg-\[\#14110E\] .bg-amber-500\/15,
+.bg-\[\#14110E\] .bg-amber-500\/20,
+.bg-\[\#18130E\] .bg-amber-500\/10,
+.bg-\[\#18130E\] .bg-amber-500\/15,
+.bg-\[\#18130E\] .bg-amber-500\/20,
+[class*="from-[#261e16]"] .bg-\[\#c27803\]\/15,
+[class*="from-[#261e16]"] .bg-\[\#c27803\]\/20,
+[class*="from-[#261e16]"] .bg-\[\#20b2aa\]\/20,
+[class*="from-[#261e16]"] .bg-amber-500\/10,
+[class*="from-[#261e16]"] .bg-amber-500\/15,
+[class*="from-[#261e16]"] .bg-amber-500\/20,
+[class*="from-[#261e16]"] .bg-emerald-500\/20,
+[class*="from-[#1c1610]"] .bg-\[\#c27803\]\/15,
+[class*="from-[#1c1610]"] .bg-\[\#c27803\]\/20,
+[class*="from-[#1c1610]"] .bg-amber-500\/10,
+[class*="from-[#1c1610]"] .bg-amber-500\/15,
+[class*="from-[#1c1610]"] .bg-amber-500\/20,
+[class*="from-[#1c1610]"] .bg-emerald-500\/20,
+[class*="from-[#1C1610]"] .bg-amber-500\/10,
+[class*="from-[#1C1610]"] .bg-amber-500\/15,
+[class*="from-[#1C1610]"] .bg-amber-500\/20 {
+  background-color: #1f1f1f !important;
+  color: #ffffff !important;
+  border-color: #404040 !important;
+}
+
+/* Ensure text inside dark hero banners stays light/white */
+.bg-black .text-\[\#c27803\]:not(.font-mono):not(.text-2xl):not(.text-3xl),
+.bg-\[\#261e16\] .text-\[\#c27803\]:not(.font-mono):not(.text-2xl):not(.text-3xl),
+.bg-\[\#1c1610\] .text-\[\#c27803\]:not(.font-mono):not(.text-2xl):not(.text-3xl),
+[class*="from-[#261e16]"] .text-\[\#c27803\]:not(.font-mono):not(.text-2xl):not(.text-3xl),
+[class*="from-[#1c1610]"] .text-\[\#c27803\]:not(.font-mono):not(.text-2xl):not(.text-3xl),
+[class*="from-[#261e16]"] .text-\[\#f59e0b\],
+[class*="from-[#1c1610]"] .text-\[\#f59e0b\],
+[class*="from-[#261e16]"] .text-\[\#4dd0e1\] {
+  color: #ffffff !important;
+}
+
+.border-\[\#c27803\],
+.border-\[\#c27803\]\/20,
+.border-\[\#c27803\]\/30,
+.border-\[\#c27803\]\/40,
+.border-\[\#2a354b\],
+.border-\[\#3d2d1e\],
+.border-\[\#3d3125\],
 .border-amber-100,
 .border-amber-200,
+.border-amber-200\/60,
+.border-amber-200\/70,
 .border-amber-200\/80,
+.border-amber-200\/90,
 .border-amber-300,
 .border-amber-400,
 .border-emerald-100,
@@ -190,7 +427,7 @@
   border-color: #d4d4d4 !important;
 }
 
-/* Non-numeric tinted text defaults to high-contrast black in light mode */
+/* Non-numeric tinted text on light cards defaults to high-contrast black (without blocking hover:text-white) */
 .text-amber-950,
 .text-amber-900,
 .text-amber-800,
@@ -209,7 +446,7 @@
 .text-indigo-700,
 .text-blue-800,
 .text-blue-700 {
-  color: #0a0a0a !important;
+  color: #0a0a0a;
 }
 
 /* Keep numeric / mono / stat elements vividly colored */
@@ -217,43 +454,39 @@
 .text-2xl.text-\[\#c27803\],
 .text-3xl.text-\[\#c27803\],
 .text-4xl.text-\[\#c27803\],
-td.text-\[\#c27803\] {
-  color: #d97706 !important;
-}
-
+td.text-\[\#c27803\],
 .font-mono.text-amber-600,
 .font-mono.text-amber-500,
-.font-mono.text-amber-400,
 .text-2xl.text-amber-600,
 .text-3xl.text-amber-600 {
-  color: #d97706 !important;
+  color: #b45309 !important;
 }
 
 .font-mono.text-emerald-600,
 .font-mono.text-emerald-700,
 .text-2xl.text-emerald-600,
 .text-3xl.text-emerald-600 {
-  color: #059669 !important;
+  color: #047857 !important;
 }
 
 .font-mono.text-rose-600,
 .font-mono.text-rose-700,
 .text-2xl.text-rose-600,
 .text-3xl.text-rose-600 {
-  color: #e11d48 !important;
+  color: #be123c !important;
 }
 
 .font-mono.text-blue-600,
-.font-mono.text-sky-400,
 .text-2xl.text-blue-600,
 .text-3xl.text-blue-600 {
-  color: #2563eb !important;
+  color: #1d4ed8 !important;
 }
 
 /* ========================================================================= */
-/* HIGH-CONTRAST PURE BLACK & WHITE DARK MODE SYSTEM                         */
+/* 5. HIGH-CONTRAST PURE BLACK & WHITE DARK MODE SYSTEM                      */
 /* ========================================================================= */
-.dark .bg-white,
+/* Card / page surfaces that are NOT inverted white-on-black pills */
+.dark .bg-white:not(.text-black),
 .dark .bg-\[\#faf7f2\],
 .dark .bg-\[\#FAF9F6\],
 .dark .bg-\[\#1c1610\],
@@ -263,12 +496,52 @@ td.text-\[\#c27803\] {
   border-color: #262626 !important;
 }
 
+/* Preserve inverted white pills/buttons (bg-white text-black and dark:bg-white dark:text-black) */
+.bg-white.text-black,
+.dark .bg-white.text-black,
+.dark .dark\:bg-white.dark\:text-black {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+.bg-white.text-black > *:not([class*="num-"]),
+.dark .bg-white.text-black > *:not([class*="num-"]),
+.dark .dark\:bg-white.dark\:text-black > *:not([class*="num-"]) {
+  color: #000000 !important;
+}
+
+/* Primary action buttons in Dark Mode invert to crisp White with Black text */
 .dark .bg-\[\#c27803\],
 .dark .bg-\[\#b45309\],
 .dark .bg-\[\#92400e\],
 .dark .bg-\[\#d97706\],
-.dark .bg-\[\#f59e0b\] {
+.dark .bg-\[\#f59e0b\],
+.dark .bg-amber-500,
+.dark .bg-amber-600,
+.dark .from-amber-500 {
+  background-image: none !important;
   background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #ffffff !important;
+}
+
+.dark .bg-\[\#c27803\] > *:not([class*="num-"]),
+.dark .bg-\[\#b45309\] > *:not([class*="num-"]),
+.dark .bg-\[\#92400e\] > *:not([class*="num-"]),
+.dark .bg-amber-500 > *:not([class*="num-"]),
+.dark .bg-amber-600 > *:not([class*="num-"]),
+.dark .from-amber-500 > *:not([class*="num-"]) {
+  color: #000000 !important;
+}
+
+.dark .hover\:bg-\[\#c27803\]:hover,
+.dark .hover\:bg-amber-600:hover {
+  background-color: #e5e5e5 !important;
+  color: #000000 !important;
+}
+
+.dark .hover\:bg-\[\#c27803\]:hover > *:not([class*="num-"]),
+.dark .hover\:bg-amber-600:hover > *:not([class*="num-"]) {
   color: #000000 !important;
 }
 
@@ -278,11 +551,23 @@ td.text-\[\#c27803\] {
 .dark .bg-stone-50,
 .dark .bg-zinc-50,
 .dark .bg-amber-50,
+.dark .bg-amber-50\/40,
+.dark .bg-amber-50\/50,
+.dark .bg-amber-50\/60,
+.dark .bg-amber-50\/70,
+.dark .bg-amber-50\/80,
+.dark .bg-amber-50\/90,
 .dark .bg-emerald-50,
+.dark .bg-emerald-50\/80,
 .dark .bg-rose-50,
+.dark .bg-rose-50\/80,
 .dark .bg-indigo-50,
-.dark .bg-blue-50 {
-  background-color: #121212 !important;
+.dark .bg-indigo-50\/70,
+.dark .bg-blue-50,
+.dark .bg-sky-50,
+.dark .bg-violet-50,
+.dark .bg-purple-50 {
+  background-color: #141414 !important;
   border-color: #262626 !important;
   color: #f5f5f5 !important;
 }
@@ -293,12 +578,18 @@ td.text-\[\#c27803\] {
 .dark .bg-stone-100,
 .dark .bg-zinc-100,
 .dark .bg-amber-100,
+.dark .bg-amber-100\/60,
+.dark .bg-amber-100\/70,
+.dark .bg-amber-100\/90,
+.dark .bg-amber-200,
 .dark .bg-emerald-100,
 .dark .bg-rose-100,
 .dark .bg-\[\#c27803\]\/10,
 .dark .bg-\[\#c27803\]\/15,
-.dark .bg-\[\#c27803\]\/20 {
-  background-color: #1a1a1a !important;
+.dark .bg-\[\#c27803\]\/20,
+.dark .bg-\[\#20b2aa\]\/10,
+.dark .bg-\[\#20b2aa\]\/20 {
+  background-color: #1f1f1f !important;
   color: #ffffff !important;
 }
 
@@ -327,6 +618,9 @@ td.text-\[\#c27803\] {
   background-color: #222222 !important;
 }
 
+/* Any dark text class automatically becomes crisp white in Dark Mode (unless inside an inverted white button) */
+.dark .text-black:not(.bg-white):not(.dark\:text-black),
+.dark .text-slate-950,
 .dark .text-slate-900,
 .dark .text-slate-800,
 .dark .text-neutral-900,
@@ -339,15 +633,24 @@ td.text-\[\#c27803\] {
 .dark .text-amber-950,
 .dark .text-amber-900,
 .dark .text-amber-800,
+.dark .text-amber-700,
 .dark .text-emerald-950,
 .dark .text-emerald-900,
 .dark .text-emerald-800,
+.dark .text-emerald-700,
 .dark .text-rose-950,
 .dark .text-rose-900,
 .dark .text-rose-800,
+.dark .text-rose-700,
 .dark .text-indigo-950,
-.dark .text-indigo-900 {
-  color: #ffffff !important;
+.dark .text-indigo-900,
+.dark .text-indigo-800,
+.dark .text-indigo-700,
+.dark .text-blue-900,
+.dark .text-blue-800,
+.dark .text-blue-700,
+.dark .text-\[\#c27803\]:not(.font-mono):not(.text-2xl):not(.text-3xl) {
+  color: #ffffff;
 }
 
 .dark .text-slate-700,
@@ -372,6 +675,37 @@ td.text-\[\#c27803\] {
   color: #a3a3a3 !important;
 }
 
+/* Keep colored numbers vivid in Dark Mode */
+.dark .font-mono.text-\[\#c27803\],
+.dark .text-2xl.text-\[\#c27803\],
+.dark .text-3xl.text-\[\#c27803\],
+.dark td.text-\[\#c27803\],
+.dark .font-mono.text-amber-600,
+.dark .text-2xl.text-amber-600,
+.dark .text-3xl.text-amber-600 {
+  color: #fbbf24 !important;
+}
+
+.dark .font-mono.text-emerald-600,
+.dark .font-mono.text-emerald-700,
+.dark .text-2xl.text-emerald-600,
+.dark .text-3xl.text-emerald-600 {
+  color: #34d399 !important;
+}
+
+.dark .font-mono.text-rose-600,
+.dark .font-mono.text-rose-700,
+.dark .text-2xl.text-rose-600,
+.dark .text-3xl.text-rose-600 {
+  color: #fb7185 !important;
+}
+
+.dark .font-mono.text-blue-600,
+.dark .text-2xl.text-blue-600,
+.dark .text-3xl.text-blue-600 {
+  color: #60a5fa !important;
+}
+
 .dark .border-slate-200,
 .dark .border-slate-100,
 .dark .border-slate-200\/80,
@@ -388,7 +722,16 @@ td.text-\[\#c27803\] {
 .dark .border-gray-300,
 .dark .border-\[\#2a354b\],
 .dark .border-\[\#3d2d1e\],
-.dark .border-\[\#3d3125\] {
+.dark .border-\[\#3d3125\],
+.dark .border-amber-100,
+.dark .border-amber-200,
+.dark .border-amber-300,
+.dark .border-emerald-100,
+.dark .border-emerald-200,
+.dark .border-rose-100,
+.dark .border-rose-200,
+.dark .border-indigo-100,
+.dark .border-indigo-200 {
   border-color: #262626 !important;
 }
 
@@ -400,7 +743,7 @@ td.text-\[\#c27803\] {
 .dark thead,
 .dark thead.bg-slate-50,
 .dark th {
-  background-color: #121212 !important;
+  background-color: #141414 !important;
   color: #e5e5e5 !important;
   border-color: #262626 !important;
 }
@@ -408,7 +751,7 @@ td.text-\[\#c27803\] {
 .dark input:not([type="checkbox"]):not([type="radio"]),
 .dark select,
 .dark textarea {
-  background-color: #121212 !important;
+  background-color: #141414 !important;
   border-color: #333333 !important;
   color: #ffffff !important;
 }
@@ -423,14 +766,14 @@ td.text-\[\#c27803\] {
   color: #ffffff;
 }
 
-.dark .bg-white.rounded-3xl,
-.dark .bg-white.rounded-2xl {
+.dark .bg-white.rounded-3xl:not(.text-black),
+.dark .bg-white.rounded-2xl:not(.text-black) {
   background-color: #0a0a0a !important;
   border-color: #262626 !important;
 }
 
 /* ========================================================================= */
-/* LANDING PAGE HIGH-CONTRAST BLACK & WHITE EDITORIAL THEME                  */
+/* 6. LANDING PAGE HIGH-CONTRAST BLACK & WHITE EDITORIAL ISOLATION           */
 /* ========================================================================= */
 .landing-page-root,
 .dark .landing-page-root {
@@ -490,6 +833,44 @@ td.text-\[\#c27803\] {
 .landing-page-root .text-neutral-500,
 .dark .landing-page-root .text-neutral-500 {
   color: #525252 !important;
+}
+
+/* Ensure dark buttons & dark boxes inside landing-page-root ALWAYS have crisp white text */
+.landing-page-root .bg-black,
+.dark .landing-page-root .bg-black,
+.landing-page-root .bg-neutral-900,
+.dark .landing-page-root .bg-neutral-900,
+.landing-page-root .bg-neutral-950,
+.dark .landing-page-root .bg-neutral-950,
+.landing-page-root .bg-\[\#1A1A1A\],
+.dark .landing-page-root .bg-\[\#1A1A1A\],
+.landing-page-root .bg-\[\#141414\],
+.dark .landing-page-root .bg-\[\#141414\],
+.landing-page-root .bg-amber-500,
+.dark .landing-page-root .bg-amber-500,
+.landing-page-root .from-amber-500,
+.dark .landing-page-root .from-amber-500 {
+  background-image: none !important;
+  background-color: #0a0a0a !important;
+  color: #ffffff !important;
+}
+
+.landing-page-root [class*="from-[#1C1610]"] .bg-amber-500,
+.dark .landing-page-root [class*="from-[#1C1610]"] .bg-amber-500,
+.landing-page-root [class*="from-[#1C1610]"] .from-amber-500,
+.dark .landing-page-root [class*="from-[#1C1610]"] .from-amber-500,
+.landing-page-root .bg-\[\#141414\] .bg-amber-500,
+.dark .landing-page-root .bg-\[\#141414\] .bg-amber-500 {
+  background-image: none !important;
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+.landing-page-root [class*="from-[#1C1610]"] .bg-amber-500 > *:not([class*="num-"]),
+.dark .landing-page-root [class*="from-[#1C1610]"] .bg-amber-500 > *:not([class*="num-"]),
+.landing-page-root [class*="from-[#1C1610]"] .from-amber-500 > *:not([class*="num-"]),
+.dark .landing-page-root [class*="from-[#1C1610]"] .from-amber-500 > *:not([class*="num-"]) {
+  color: #000000 !important;
 }
 
 .landing-page-root input:not([type="checkbox"]):not([type="radio"]),
