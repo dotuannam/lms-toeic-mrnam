@@ -15,6 +15,10 @@ import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../../config/firebase";
 import { sendEmailNotification } from "../../services/api";
 import { PrivacyPolicyModal } from "../common/PrivacyPolicyModal";
+import {
+  TuitionConsultationSection,
+  TUITION_PACKAGES,
+} from "./TuitionConsultationSection";
 
 // =========================================================================
 // CLEAN VECTOR SVG ICONS (PURE SVGs - NO EMOJIS FOR BESPOKE AESTHETIC)
@@ -349,6 +353,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
     about: false,
     experience: false,
     courses: false,
+    tuition: true,
     placementTest: false,
     booking: false,
     testimonials: false,
@@ -359,6 +364,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
   const placementTestRef = useRef(null);
   const bookingRef = useRef(null);
   const coursesRef = useRef(null);
+  const tuitionRef = useRef(null);
   const aboutRef = useRef(null);
   const experienceRef = useRef(null);
   const testimonialsRef = useRef(null);
@@ -407,6 +413,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
         about: "about",
         experience: "experience",
         courses: "courses",
+        tuition: "tuition",
         "placement-test": "placementTest",
         booking: "booking",
         testimonials: "testimonials",
@@ -786,9 +793,15 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
             </button>
             <button
               onClick={() => openAndScrollTo("courses", coursesRef)}
-              className="hover:text-amber-800 transition cursor-pointer font-bold"
+              className="hover:text-black transition cursor-pointer font-bold"
             >
               Khóa học
+            </button>
+            <button
+              onClick={() => openAndScrollTo("tuition", tuitionRef)}
+              className="hover:text-black transition cursor-pointer font-extrabold flex items-center gap-1"
+            >
+              <span>💰 Học phí & Lịch học</span>
             </button>
             <button
               onClick={() => openAndScrollTo("experience", "experience")}
@@ -908,6 +921,17 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
               >
                 <span>📚</span>
                 <span>Khóa học</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openAndScrollTo("tuition", tuitionRef);
+                }}
+                className="p-2.5 rounded-xl text-left hover:bg-neutral-100 text-neutral-800 transition flex items-center gap-2"
+              >
+                <span>💰</span>
+                <span>Học phí & Lịch</span>
               </button>
               <button
                 type="button"
@@ -1049,6 +1073,14 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                     <span>{hero.secondaryCta || "Hẹn Lịch Tư Vấn 1-1"}</span>
                   </button>
                 )}
+
+                <button
+                  onClick={() => openAndScrollTo("tuition", tuitionRef)}
+                  className="px-5 py-3.5 bg-white hover:bg-neutral-100 text-black font-heading font-extrabold text-xs uppercase tracking-wider rounded-xl border-2 border-black shadow-xs transition cursor-pointer flex items-center gap-2"
+                >
+                  <span>💰</span>
+                  <span>Bảng Học Phí (<span className="font-mono num-emerald">60k/b</span>)</span>
+                </button>
 
                 <button
                   onClick={() => openAndScrollTo("courses", coursesRef)}
@@ -1506,6 +1538,38 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
       </div>
 
       {/* =========================================================================
+          6B. TUITION & SCHEDULE CONSULTATION TABLE (WITH 01.01.2027 COUNTDOWN)
+      ========================================================================= */}
+      <div className="border-b border-neutral-200/80">
+        {renderSectionHeader({
+          sectionKey: "tuition",
+          id: "tuition",
+          refObj: tuitionRef,
+          icon: <IconBarChart className="w-6 h-6" />,
+          badge: "Biểu Phí Ưu Đãi Đến 01.01.2027",
+          title: "Bảng Tư Vấn Học Phí & Lịch Học (Chỉ Từ 60.000đ – 86.857đ/Buổi • Thưởng IIG 500k)",
+          summary: "Phương án A (2 tiếng/buổi, 2 buổi/tuần) • Ưu đãi đến -20% HV thường & -25% SV SGU (Combo) • Áp dụng đến 00h00 ngày 01.01.2027",
+        })}
+
+        {expandedSections.tuition && (
+          <div className="py-10 md:py-14 bg-[#FAF9F6] border-t border-neutral-200/60 animate-fadeIn">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+              <TuitionConsultationSection
+                onSelectCourseForBooking={(programName) => {
+                  setBookingData((prev) => ({
+                    ...prev,
+                    program: programName,
+                  }));
+                  openAndScrollTo("booking", bookingRef);
+                }}
+              />
+              {renderBottomCollapseButton("tuition", "tuition")}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* =========================================================================
           7. MINI PLACEMENT TEST SHOWCASE SECTION (CLICK TO SHOW)
       ========================================================================= */}
       {toggles.showPlacementTest !== false && (
@@ -1751,11 +1815,20 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                           onChange={(e) => setBookingData({ ...bookingData, program: e.target.value })}
                           className="w-full px-3.5 py-2.5 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-950 font-bold focus:outline-none focus:border-neutral-900"
                         >
-                          {courses.map((c) => (
-                            <option key={c.id} value={c.programName}>
-                              {c.programName}
-                            </option>
-                          ))}
+                          <optgroup label="Gói Lộ Trình & Học Phí Ưu Đãi (Áp dụng đến 01.01.2027)">
+                            {TUITION_PACKAGES.map((pkg) => (
+                              <option key={pkg.id} value={pkg.programName}>
+                                {pkg.order}. {pkg.programName}
+                              </option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="Khóa Học Tiêu Chuẩn">
+                            {courses.map((c) => (
+                              <option key={c.id} value={c.programName}>
+                                {c.programName}
+                              </option>
+                            ))}
+                          </optgroup>
                         </select>
                       </div>
                     </div>
