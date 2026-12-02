@@ -2,8 +2,8 @@
 
 ## Core Principles
 
-### I. High-Contrast Monochrome UI with Semantic Colored Numbers
-The visual identity of the LMS (Landing Page, Student Portal, Admin Dashboard, and Desktop PC App) uses a high-contrast Black & White monochrome palette (`#000000`, `#0a0a0a`, `#171717`, `#ffffff`, `#f5f5f5`, `#e5e5e5`) for maximum readability and editorial clarity. Color accents (Emerald, Amber, Rose, Blue) are strictly reserved for numeric values (scores, counts, percentages, currency amounts, ratings, badges with numbers) and the primary Placement Test CTA highlight.
+### I. High-Contrast Monochrome UI with Semantic Colored Numbers & Unified Roboto Typography
+The visual identity of the LMS (Landing Page, Student Portal, Admin Dashboard, and Desktop PC App) uses **Roboto** globally across all headings, body copy, badges, and numeric tables, paired with a high-contrast Black & White monochrome palette (`#000000`, `#0a0a0a`, `#171717`, `#ffffff`, `#f5f5f5`, `#e5e5e5`) for maximum readability. Color accents are reserved for numeric values, the Placement Test CTA, and the dedicated interactive `#toeic-pricing-widget` section.
 
 ### II. Shared Core Architecture & Code Reuse
 The PC Desktop Application for Admin and the LMS Web Application share the core business logic, Firebase backend services, React state management, and UI component design system.

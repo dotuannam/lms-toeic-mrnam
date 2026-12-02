@@ -157,24 +157,59 @@ export const AdminLayout = ({ activeTab, onTabChange, onSwitchToStudentView, onV
     }
   };
 
+  const isNativeAdminApp =
+    typeof window !== "undefined" &&
+    (Boolean(window.electronAPI?.isElectron) ||
+      Boolean(window.androidAdminAPI?.isAndroidAdmin) ||
+      new URLSearchParams(window.location.search).get("platform") === "android-admin");
+
+  const handleNativePrint = () => {
+    if (typeof window === "undefined") return;
+    if (window.electronAPI?.print) {
+      window.electronAPI.print();
+    } else if (window.androidAdminAPI?.print) {
+      window.androidAdminAPI.print();
+    } else {
+      window.print();
+    }
+  };
+
+  const mobileQuickTabs = filteredNavItems.filter((item) =>
+    ["students", "classes", "attendance", "scores", "finance", "feedbacks"].includes(item.id)
+  );
+
   return (
     <div className="min-h-screen bg-[#faf7f2] dark:bg-[#0b0f19] flex flex-col md:flex-row font-sans transition-colors duration-200">
       {/* Mobile Header Bar */}
-      <div className="md:hidden bg-[#261e16] text-white px-4 py-3 flex items-center justify-between border-b border-[#2a354b]">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#c27803] to-[#f59e0b] flex items-center justify-center font-heading font-extrabold text-white text-base shadow-sm">
-            🎓
+      <div className="md:hidden bg-[#261e16] text-white px-3.5 py-2.5 flex items-center justify-between border-b border-[#2a354b] sticky top-0 z-30">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#c27803] to-[#f59e0b] flex items-center justify-center font-heading font-extrabold text-white text-base shadow-sm shrink-0">
+            🛡️
           </div>
-          <span className="font-heading font-bold text-white text-sm tracking-wide">
-            {centerConfig?.centerName || "Clever Course LMS"}
-          </span>
+          <div className="min-w-0">
+            <span className="block font-heading font-extrabold text-white text-xs tracking-wide truncate uppercase">
+              {centerConfig?.centerName || "TOEIC Mr. Nam"}
+            </span>
+            <span className="block text-[10px] text-neutral-300 font-bold uppercase tracking-wider">
+              Admin Mobile Portal
+            </span>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleNativePrint}
+            className="p-1.5 rounded-lg bg-neutral-800 text-white border border-neutral-600 text-xs font-bold"
+            title={isVi ? "In / Xuất PDF" : "Print / Export PDF"}
+          >
+            🖨️
+          </button>
           <ThemeToggle variant="icon" />
           <LanguageSwitcher />
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 text-slate-300 hover:text-white"
+            className="p-1.5 text-slate-300 hover:text-white"
+            aria-label="Open menu"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -182,6 +217,14 @@ export const AdminLayout = ({ activeTab, onTabChange, onSwitchToStudentView, onV
           </button>
         </div>
       </div>
+
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-30 bg-black/60 backdrop-blur-xs"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
 
       {/* Sidebar Navigation */}
       <aside
@@ -305,12 +348,12 @@ export const AdminLayout = ({ activeTab, onTabChange, onSwitchToStudentView, onV
             <ThemeToggle variant="pill" />
             <LanguageSwitcher />
 
-            {typeof window !== "undefined" && window.electronAPI?.isElectron && (
+            {isNativeAdminApp && (
               <button
                 type="button"
-                onClick={() => window.electronAPI?.print()}
+                onClick={handleNativePrint}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/15 hover:bg-[#c27803] text-amber-600 dark:text-amber-400 hover:text-white rounded-xl text-xs font-heading font-bold uppercase tracking-wider border border-amber-500/30 transition shadow-xs cursor-pointer"
-                title="In hoặc xuất PDF (Ctrl+P)"
+                title="In hoặc xuất PDF"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -350,7 +393,69 @@ export const AdminLayout = ({ activeTab, onTabChange, onSwitchToStudentView, onV
         </header>
 
         {/* Page Content Container */}
-        <div className="flex-1 p-6 max-w-7xl w-full mx-auto">{children}</div>
+        <div className="flex-1 p-4 sm:p-6 pb-24 md:pb-6 max-w-7xl w-full mx-auto">{children}</div>
+
+        {/* Dedicated Mobile Admin Bottom Navigation Bar (Android / Mobile Screen) */}
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0a0a0a] text-white border-t-2 border-neutral-800 px-1 py-1.5 grid grid-cols-7 gap-0.5 shadow-2xl">
+          {mobileQuickTabs.slice(0, 6).map((item) => {
+            const isActive = activeTab === item.id;
+            const shortLabel =
+              item.id === "students"
+                ? isVi ? "H.Viên" : "Students"
+                : item.id === "classes"
+                ? isVi ? "Lớp" : "Classes"
+                : item.id === "attendance"
+                ? isVi ? "Đ.Danh" : "Attend"
+                : item.id === "scores"
+                ? isVi ? "Điểm" : "Scores"
+                : item.id === "finance"
+                ? isVi ? "H.Phí" : "Finance"
+                : item.id === "feedbacks"
+                ? isVi ? "Góp ý" : "Alerts"
+                : item.label;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  onTabChange(item.id);
+                  setMobileMenuOpen(false);
+                }}
+                className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition ${
+                  isActive
+                    ? "bg-white text-black font-black shadow-sm"
+                    : "text-neutral-300 hover:text-white"
+                }`}
+              >
+                <span className="scale-90">{item.icon}</span>
+                <span className="text-[10px] font-heading font-bold tracking-tight truncate max-w-full mt-0.5">
+                  {shortLabel}
+                </span>
+                {item.isNumberBadge && item.badge > 0 && (
+                  <span className="absolute -top-1 right-1 px-1 py-0.2 rounded-full bg-black border border-neutral-600 font-mono text-[9px] font-black num-rose">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition ${
+              mobileMenuOpen
+                ? "bg-white text-black font-black"
+                : "text-neutral-300 hover:text-white"
+            }`}
+          >
+            <svg className="w-5 h-5 scale-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span className="text-[10px] font-heading font-bold tracking-tight mt-0.5">
+              Menu
+            </span>
+          </button>
+        </nav>
       </main>
     </div>
   );

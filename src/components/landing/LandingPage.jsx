@@ -536,7 +536,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           : "";
 
       const adminEmailBody = `
-        <div style="font-family: Arial, Helvetica, sans-serif; max-width: 620px; margin: 0 auto; background: #faf9f6; border: 1px solid #e7e5e4; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+        <div style="font-family: 'Roboto', Arial, Helvetica, sans-serif; max-width: 620px; margin: 0 auto; background: #faf9f6; border: 1px solid #e7e5e4; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
           <div style="background: #1c1610; padding: 26px 28px; text-align: center; border-bottom: 3px solid #c27803;">
             <h2 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 0.5px;">TOEIC MR.NAM — HỆ THỐNG LMS</h2>
             <p style="color: #f59e0b; margin: 6px 0 0; font-size: 13px; font-weight: bold; text-transform: uppercase;">Yêu Cầu Tư Vấn Khóa Học Mới Qua Zalo</p>
@@ -1538,7 +1538,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
       </div>
 
       {/* =========================================================================
-          6B. TUITION & SCHEDULE CONSULTATION TABLE (WITH 01.01.2027 COUNTDOWN)
+          6B. TUITION & SCHEDULE CONSULTATION SECTION
       ========================================================================= */}
       <div className="border-b border-neutral-200/80">
         {renderSectionHeader({
@@ -1546,19 +1546,20 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           id: "tuition",
           refObj: tuitionRef,
           icon: <IconBarChart className="w-6 h-6" />,
-          badge: "Biểu Phí Ưu Đãi Đến 01.01.2027",
-          title: "Bảng Tư Vấn Học Phí & Lịch Học (Chỉ Từ 60.000đ – 86.857đ/Buổi • Thưởng IIG 500k)",
-          summary: "Phương án A (2 tiếng/buổi, 2 buổi/tuần) • Ưu đãi đến -20% HV thường & -25% SV SGU (Combo) • Áp dụng đến 00h00 ngày 01.01.2027",
+          badge: "Ưu Đãi Khóa Khai Trương • Sĩ Số Tối Đa 10 HV/Lớp",
+          title: "Bảng Học Phí & Lịch Học Luyện Thi TOEIC (Tích Chọn SGU & Bộ Lọc Combo)",
+          summary: "Lịch học cố định 2 buổi/tuần (120 phút/buổi) • Tự động tính ưu đãi SV SGU (+10%), Nhóm/Mã GT & Gói Combo • Thưởng nóng 500.000đ đạt Target IIG",
         })}
 
         {expandedSections.tuition && (
           <div className="py-10 md:py-14 bg-[#FAF9F6] border-t border-neutral-200/60 animate-fadeIn">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
               <TuitionConsultationSection
-                onSelectCourseForBooking={(programName) => {
+                onSelectCourseForBooking={(programName, selectionSummary) => {
                   setBookingData((prev) => ({
                     ...prev,
                     program: programName,
+                    notes: selectionSummary || prev.notes,
                   }));
                   openAndScrollTo("booking", bookingRef);
                 }}
@@ -1815,7 +1816,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                           onChange={(e) => setBookingData({ ...bookingData, program: e.target.value })}
                           className="w-full px-3.5 py-2.5 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-950 font-bold focus:outline-none focus:border-neutral-900"
                         >
-                          <optgroup label="Gói Lộ Trình & Học Phí Ưu Đãi (Áp dụng đến 01.01.2027)">
+                          <optgroup label="Gói Lộ Trình & Học Phí Ưu Đãi TOEIC">
                             {TUITION_PACKAGES.map((pkg) => (
                               <option key={pkg.id} value={pkg.programName}>
                                 {pkg.order}. {pkg.programName}

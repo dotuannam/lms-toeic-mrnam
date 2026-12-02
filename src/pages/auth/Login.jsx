@@ -3,10 +3,17 @@ import { useAuth } from "../../context/AuthContext";
 import { LanguageSwitcher } from "../../components/common/LanguageSwitcher";
 import { ThemeToggle } from "../../components/common/ThemeToggle";
 
-export const Login = ({ onLoginSuccess }) => {
+export const Login = ({ onLoginSuccess, adminOnly = false, onPreviewLanding }) => {
   const { loginWithEmail, loginWithGoogle, resetPassword, role } = useAuth();
 
-  const [activeTab, setActiveTab] = useState(() => (typeof window !== "undefined" && window.electronAPI?.isElectron ? "admin" : "student")); // "student" | "admin"
+  const isDedicatedAdminPlatform =
+    adminOnly ||
+    (typeof window !== "undefined" &&
+      (Boolean(window.electronAPI?.isElectron) ||
+        Boolean(window.androidAdminAPI?.isAndroidAdmin) ||
+        new URLSearchParams(window.location.search).get("platform") === "android-admin"));
+
+  const [activeTab, setActiveTab] = useState(() => (isDedicatedAdminPlatform ? "admin" : "student")); // "student" | "admin"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -98,7 +105,7 @@ export const Login = ({ onLoginSuccess }) => {
 
       <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden">
         {/* Clever Course Header Banner */}
-        <div className="pt-8 pb-6 px-8 text-center bg-gradient-to-b from-slate-50 to-white border-b border-slate-100">
+        <div className="pt-8 pb-6 px-8 text-center bg-slate-50 border-b border-slate-100">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#261e16] text-[#c27803] ring-4 ring-[#c27803]/20 shadow-xl mb-3">
             <svg
               className="w-8 h-8"
@@ -129,49 +136,58 @@ export const Login = ({ onLoginSuccess }) => {
           </div>
           <div className="flex items-center justify-center gap-2 mb-1">
             <h1 className="text-xl font-heading font-black tracking-wider text-[#261e16] uppercase">
-              Clever Course
+              {adminOnly ? "TOEIC Mr. Nam" : "Clever Course"}
             </h1>
             <span className="bg-[#f59e0b] text-white text-[10px] font-heading font-bold px-1.5 py-0.5 rounded uppercase tracking-wider">
-              LMS
+              {adminOnly ? "ADMIN APP" : "LMS"}
             </span>
           </div>
           <p className="text-xs font-medium text-slate-500 tracking-wide">
-            Online Learning Management & Course System
+            {adminOnly
+              ? "Ứng dụng Quản trị Trung tâm dành riêng cho Admin & Giảng viên"
+              : "Online Learning Management & Course System"}
           </p>
         </div>
 
-        {/* Tab Toggle: Student vs Admin */}
+        {/* Tab Toggle: Student vs Admin (Locked to Admin if adminOnly) */}
         <div className="px-8 pt-5 pb-2">
-          <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl text-xs font-heading font-bold tracking-wider uppercase text-slate-600">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("student");
-                setErrorMessage("");
-              }}
-              className={`py-2.5 px-3 rounded-lg transition-all duration-200 ${
-                activeTab === "student"
-                  ? "bg-[#c27803] text-white shadow-sm font-extrabold"
-                  : "hover:text-[#261e16]"
-              }`}
-            >
-              Student Portal
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("admin");
-                setErrorMessage("");
-              }}
-              className={`py-2.5 px-3 rounded-lg transition-all duration-200 ${
-                activeTab === "admin"
-                  ? "bg-[#261e16] text-white shadow-sm font-extrabold"
-                  : "hover:text-[#261e16]"
-              }`}
-            >
-              Admin Access
-            </button>
-          </div>
+          {adminOnly ? (
+            <div className="py-2.5 px-4 bg-[#261e16] text-white rounded-xl text-xs font-heading font-black tracking-wider uppercase text-center shadow-sm flex items-center justify-center gap-2">
+              <span>🛡️</span>
+              <span>Cổng Đăng Nhập Ban Quản Trị (Admin Only)</span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl text-xs font-heading font-bold tracking-wider uppercase text-slate-600">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("student");
+                  setErrorMessage("");
+                }}
+                className={`py-2.5 px-3 rounded-lg transition-all duration-200 ${
+                  activeTab === "student"
+                    ? "bg-[#c27803] text-white shadow-sm font-extrabold"
+                    : "hover:text-[#261e16]"
+                }`}
+              >
+                Student Portal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("admin");
+                  setErrorMessage("");
+                }}
+                className={`py-2.5 px-3 rounded-lg transition-all duration-200 ${
+                  activeTab === "admin"
+                    ? "bg-[#261e16] text-white shadow-sm font-extrabold"
+                    : "hover:text-[#261e16]"
+                }`}
+              >
+                Admin Access
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Content Body */}
@@ -358,11 +374,28 @@ export const Login = ({ onLoginSuccess }) => {
           </form>
 
           {/* Student Helper Note */}
-          {activeTab === "student" && (
+          {activeTab === "student" && !adminOnly && (
             <div className="mt-6 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
               <p className="text-xs text-slate-500 font-medium">
                 First time logging in? Sign in with the Google Account or Email you registered with the center.
               </p>
+            </div>
+          )}
+
+          {adminOnly && (
+            <div className="mt-5 pt-4 border-t border-slate-200 space-y-2.5 text-center">
+              <p className="text-[11px] text-slate-500 font-semibold">
+                Chỉ dành cho tài khoản Super Admin, Quản trị viên, Tư vấn viên & Giảng viên.
+              </p>
+              {onPreviewLanding && (
+                <button
+                  type="button"
+                  onClick={onPreviewLanding}
+                  className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-heading font-bold uppercase tracking-wider border border-slate-300 transition cursor-pointer"
+                >
+                  🌐 Xem trang Landing Page công khai
+                </button>
+              )}
             </div>
           )}
         </div>

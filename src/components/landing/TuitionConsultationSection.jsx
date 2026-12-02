@@ -1,841 +1,748 @@
-import React, { useState, useEffect } from "react";
-
-// Target expiration: 00h00 ngày 01.01.2027 (GMT+7 Vietnam Time)
-const EXPIRY_TIMESTAMP = new Date("2027-01-01T00:00:00+07:00").getTime();
+import React, { useState } from "react";
 
 export const TUITION_PACKAGES = [
   {
     id: "foundation",
     order: "1",
+    type: "single",
     isCombo: false,
-    name: "Foundation (Mất gốc)",
-    programName: "Foundation (Mất gốc) - 16 buổi (2 tháng)",
-    badge: "Khóa lẻ • Xây nền từ 0",
-    sessions: "16 buổi (2 tháng)",
-    hoursPerSession: "2h/buổi • 2 buổi/tuần",
-    basePerSession: "80.000đ",
-    baseTotal: "1.280.000đ",
-    tier5: "1.216.000đ",
-    tier5PerSession: "76k/b",
-    tier10: "1.152.000đ",
-    tier10PerSession: "72k/b",
-    tier15: "1.088.000đ",
-    tier15PerSession: "68k/b",
-    tier20: "1.024.000đ",
-    tier20PerSession: "64k/b",
-    tier25: "960.000đ",
-    tier25PerSession: "60k/b",
-    tier25Note: "Tham chiếu (Khóa lẻ trần -20%)",
-    iigReward: "0đ",
-    netAfterIig: "960.000đ – 1.280.000đ",
-    netPerSessionAfterIig: "60k – 80k/buổi",
-    iigSubNote: "Khóa nền tảng (Thưởng IIG 0đ)",
+    category: "Khóa lẻ",
+    featured: false,
+    name: "Foundation (Mất gốc → 400+)",
+    programName: "Foundation (Mất gốc → 400+) - 16 buổi (2 tháng)",
+    meta: "16 buổi • 2 tháng (32 giờ học)",
+    baseFee: 1280000,
+    sessions: 16,
+    comboDisc: 0,
+    maxCapReg: 0.20,
+    maxCapSgu: 0.20,
+    iigReward: 0,
+    note: "Xây nền từ vựng, ngữ pháp cốt lõi & Nghe Part 1–2. Thi nội bộ cuối khóa để lên thẳng Target 550.",
   },
   {
-    id: "target_550",
+    id: "target550",
     order: "2",
+    type: "single",
     isCombo: false,
-    name: "Target 550",
-    programName: "TOEIC Target 550 - 16 buổi (2 tháng)",
-    badge: "Khóa lẻ • Chuẩn đầu ra",
-    sessions: "16 buổi (2 tháng)",
-    hoursPerSession: "2h/buổi • 2 buổi/tuần",
-    basePerSession: "100.000đ",
-    baseTotal: "1.600.000đ",
-    tier5: "1.520.000đ",
-    tier5PerSession: "95k/b",
-    tier10: "1.440.000đ",
-    tier10PerSession: "90k/b",
-    tier15: "1.360.000đ",
-    tier15PerSession: "85k/b",
-    tier20: "1.280.000đ",
-    tier20PerSession: "80k/b",
-    tier25: "1.200.000đ",
-    tier25PerSession: "75k/b",
-    tier25Note: "Trần khóa lẻ tối đa -20% (1.280.000đ)",
-    iigReward: "500.000đ",
-    netAfterIig: "700.000đ – 1.100.000đ",
-    netPerSessionAfterIig: "43,8k – 68,8k/buổi",
-    iigSubNote: "Đã trừ thưởng nóng 500k khi đạt mục tiêu tại IIG",
+    category: "Khóa lẻ",
+    featured: false,
+    name: "Target 550 (400 → 550+)",
+    programName: "Target 550 (400 → 550+) - 16 buổi (2 tháng)",
+    meta: "16 buổi • 2 tháng (32 giờ học)",
+    baseFee: 1600000,
+    sessions: 16,
+    comboDisc: 0,
+    maxCapReg: 0.20,
+    maxCapSgu: 0.20,
+    iigReward: 500000,
+    note: "Nắm trọn chiến thuật bẫy Part 1–7, luyện đề bấm giờ & tối ưu điểm số mục tiêu 550+.",
   },
   {
-    id: "target_650",
+    id: "target650",
     order: "3",
+    type: "single",
     isCombo: false,
-    name: "Target 650+",
-    programName: "TOEIC Target 650+ - 12 buổi (1,5 tháng)",
-    badge: "Khóa lẻ • Bứt phá điểm cao",
-    sessions: "12 buổi (1,5 tháng)",
-    hoursPerSession: "2h/buổi • 2 buổi/tuần",
-    basePerSession: "120.000đ",
-    baseTotal: "1.440.000đ",
-    tier5: "1.368.000đ",
-    tier5PerSession: "114k/b",
-    tier10: "1.296.000đ",
-    tier10PerSession: "108k/b",
-    tier15: "1.224.000đ",
-    tier15PerSession: "102k/b",
-    tier20: "1.152.000đ",
-    tier20PerSession: "96k/b",
-    tier25: "1.080.000đ",
-    tier25PerSession: "90k/b",
-    tier25Note: "Trần khóa lẻ tối đa -20% (1.152.000đ)",
-    iigReward: "500.000đ",
-    netAfterIig: "580.000đ – 940.000đ",
-    netPerSessionAfterIig: "48,3k – 78,3k/buổi",
-    iigSubNote: "Đã trừ thưởng nóng 500k khi đạt mục tiêu tại IIG",
+    category: "Khóa lẻ",
+    featured: false,
+    name: "Target 650+ (550 → 650+)",
+    programName: "Target 650+ (550 → 650+) - 12 buổi (1,5 tháng)",
+    meta: "12 buổi • 1,5 tháng (24 giờ học)",
+    baseFee: 1440000,
+    sessions: 12,
+    comboDisc: 0,
+    maxCapReg: 0.20,
+    maxCapSgu: 0.20,
+    iigReward: 500000,
+    note: "Chuyên sâu Part 3–4 nâng cao, đọc đoạn kép/ba Part 7 và giải Full Test cường độ cao.",
   },
   {
     id: "combo_f_550",
     order: "4",
+    type: "combo2",
     isCombo: true,
-    popular: true,
-    name: "Combo Foundation + 550",
-    programName: "Combo Foundation + Target 550 (32 buổi / 4 tháng)",
-    badge: "Combo 2 khóa • Mặc định -10%",
-    sessions: "32 buổi (4 tháng)",
-    hoursPerSession: "2h/buổi • 2 buổi/tuần",
-    basePerSession: "90.000đ (TB)",
-    baseTotal: "2.880.000đ",
-    tier5: "Mặc định -10%",
-    tier5PerSession: "81k/b",
-    tier10: "2.592.000đ",
-    tier10PerSession: "81k/b",
-    tier15: "2.448.000đ",
-    tier15PerSession: "76,5k/b",
-    tier20: "2.304.000đ",
-    tier20PerSession: "72k/b",
-    tier25: "2.160.000đ",
-    tier25PerSession: "67,5k/b",
-    tier25Note: "Mở trần -25% cho SV SGU",
-    iigReward: "500.000đ",
-    netAfterIig: "1.660.000đ – 2.092.000đ",
-    netPerSessionAfterIig: "51,9k – 65,4k/buổi",
-    iigSubNote: "Đã trừ thưởng nóng 500k khi đạt mục tiêu tại IIG",
+    category: "Combo 2 khóa • Giảm sẵn 10%",
+    featured: false,
+    name: "Combo Nền tảng (Foundation + 550)",
+    programName: "Combo Nền tảng (Foundation + 550) - 32 buổi (4 tháng)",
+    meta: "32 buổi • 4 tháng (64 giờ học)",
+    baseFee: 2880000,
+    sessions: 32,
+    comboDisc: 0.10,
+    maxCapReg: 0.20,
+    maxCapSgu: 0.25,
+    iigReward: 500000,
+    note: "Lộ trình liền mạch từ mất gốc đến 550+ TOEIC, tiết kiệm hơn đóng lẻ từng khóa.",
   },
   {
     id: "combo_550_650",
     order: "5",
+    type: "combo2",
     isCombo: true,
-    name: "Combo 550 + 650+",
-    programName: "Combo Target 550 + 650+ (28 buổi / 3,5 tháng)",
-    badge: "Combo 2 khóa • Mặc định -10%",
-    sessions: "28 buổi (3,5 tháng)",
-    hoursPerSession: "2h/buổi • 2 buổi/tuần",
-    basePerSession: "108.571đ (TB)",
-    baseTotal: "3.040.000đ",
-    tier5: "Mặc định -10%",
-    tier5PerSession: "97,7k/b",
-    tier10: "2.736.000đ",
-    tier10PerSession: "97,7k/b",
-    tier15: "2.584.000đ",
-    tier15PerSession: "92,3k/b",
-    tier20: "2.432.000đ",
-    tier20PerSession: "86,9k/b",
-    tier25: "2.280.000đ",
-    tier25PerSession: "81,4k/b",
-    tier25Note: "Mở trần -25% cho SV SGU",
-    iigReward: "500.000đ",
-    netAfterIig: "1.780.000đ – 2.236.000đ",
-    netPerSessionAfterIig: "63,6k – 79,9k/buổi",
-    iigSubNote: "Đã trừ thưởng nóng 500k khi đạt mục tiêu tại IIG",
+    category: "Combo 2 khóa • Giảm sẵn 10%",
+    featured: false,
+    name: "Combo Bứt phá (Target 550 + 650+)",
+    programName: "Combo Bứt phá (Target 550 + 650+) - 28 buổi (3,5 tháng)",
+    meta: "28 buổi • 3,5 tháng (56 giờ học)",
+    baseFee: 3040000,
+    sessions: 28,
+    comboDisc: 0.10,
+    maxCapReg: 0.20,
+    maxCapSgu: 0.25,
+    iigReward: 500000,
+    note: "Dành cho người đã có nền tảng cơ bản muốn bứt tốc thẳng lên 650+ trong 3,5 tháng.",
   },
   {
-    id: "combo_full_3",
+    id: "combo_full",
     order: "6",
+    type: "combo3",
     isCombo: true,
-    bestValue: true,
-    name: "Combo 3 khóa (0 → 650+)",
-    programName: "Combo Toàn Diện 3 Khóa 0 -> 650+ (44 buổi / 5,5 tháng)",
-    badge: "Combo 3 khóa • Mặc định -15%",
-    sessions: "44 buổi (5,5 tháng)",
-    hoursPerSession: "2h/buổi • 2 buổi/tuần",
-    basePerSession: "98.182đ (TB)",
-    baseTotal: "4.320.000đ",
-    tier5: "Mặc định -15%",
-    tier5PerSession: "83,5k/b",
-    tier10: "Mặc định -15%",
-    tier10PerSession: "83,5k/b",
-    tier15: "3.672.000đ",
-    tier15PerSession: "83,5k/b",
-    tier20: "3.456.000đ",
-    tier20PerSession: "78,5k/b",
-    tier25: "3.240.000đ",
-    tier25PerSession: "73,6k/b",
-    tier25Note: "Mở trần -25% cho SV SGU",
-    iigReward: "500.000đ",
-    netAfterIig: "2.740.000đ – 3.172.000đ",
-    netPerSessionAfterIig: "62,3k – 72,1k/buổi",
-    iigSubNote: "Đã trừ thưởng nóng 500k khi đạt mục tiêu tại IIG",
+    category: "Combo 3 khóa • Tiết kiệm nhất",
+    featured: true,
+    name: "Combo Trọn lộ trình (0 → 650+)",
+    programName: "Combo Trọn lộ trình (0 → 650+) - 44 buổi (5,5 tháng)",
+    meta: "44 buổi • 5,5 tháng (88 giờ học)",
+    baseFee: 4320000,
+    sessions: 44,
+    comboDisc: 0.15,
+    maxCapReg: 0.20,
+    maxCapSgu: 0.25,
+    iigReward: 500000,
+    note: "Đồng hành xuyên suốt từ mất gốc đến khi cầm bằng 650+ IIG, ưu đãi sâu nhất hệ thống.",
   },
 ];
 
-export const DISCOUNT_TIERS = [
-  {
-    id: "tier20",
-    shortLabel: "Kịch trần HV thường (-20%)",
-    desc: "Mức giảm tối đa cho học viên thường & tất cả các khóa lẻ (16b/12b)",
-    badge: "-20%",
-  },
-  {
-    id: "tier25",
-    shortLabel: "Kịch trần SV SGU (-25% Combo)",
-    desc: "Mức giảm tối đa 25% dành riêng cho Sinh viên ĐH Sài Gòn (SGU) khi đăng ký từ Combo 2 khóa trở lên",
-    badge: "-25% SGU",
-  },
-  {
-    id: "tier15",
-    shortLabel: "Combo 3 / Cộng dồn (-15%)",
-    desc: "Áp dụng mặc định khi đăng ký Combo 3 khóa hoặc cộng dồn ưu đãi",
-    badge: "-15%",
-  },
-  {
-    id: "tier10",
-    shortLabel: "SV SGU / Combo 2 (-10%)",
-    desc: "Ưu đãi 10% dành cho Sinh viên ĐH Sài Gòn (SGU) hoặc mặc định khi đăng ký Combo 2 khóa",
-    badge: "-10%",
-  },
-  {
-    id: "tier5",
-    shortLabel: "Nhóm 2 / Giới thiệu (-5%)",
-    desc: "Đăng ký nhóm từ 2 học viên hoặc được học viên cũ giới thiệu",
-    badge: "-5%",
-  },
-  {
-    id: "base",
-    shortLabel: "Học phí gốc (0%)",
-    desc: "Đơn giá gốc chưa áp dụng chương trình ưu đãi (80k – 120k/buổi)",
-    badge: "0%",
-  },
+const GROUP_OPTIONS = [
+  { value: 0, label: "Cá nhân (+0%)" },
+  { value: 0.05, label: "Nhóm 2 / Mã GT (+5%)" },
+  { value: 0.10, label: "Nhóm 3+ người (+10%)" },
 ];
+
+const FILTER_TABS = [
+  { id: "all", label: "Tất cả lộ trình (6)" },
+  { id: "single", label: "Khóa lẻ từng chặng (3)" },
+  { id: "combo2", label: "Combo 2 khóa (2)" },
+  { id: "combo3", label: "Combo 3 khóa trọn gói (1)" },
+];
+
+function formatVND(amount) {
+  return Math.round(amount).toLocaleString("vi-VN") + "đ";
+}
 
 export const TuitionConsultationSection = ({ onSelectCourseForBooking }) => {
-  const [selectedTier, setSelectedTier] = useState("tier20");
-  const [viewMode, setViewMode] = useState("both"); // "cards" | "table" | "both"
-  const [timeLeft, setTimeLeft] = useState(() => {
-    const diff = Math.max(0, EXPIRY_TIMESTAMP - Date.now());
-    return {
-      days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-      hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-      minutes: Math.floor((diff / 1000 / 60) % 60),
-      seconds: Math.floor((diff / 1000) % 60),
-      expired: diff <= 0,
-    };
-  });
+  const [isSGU, setIsSGU] = useState(false);
+  const [groupBonus, setGroupBonus] = useState(0);
+  const [activeFilter, setActiveFilter] = useState("all");
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const diff = Math.max(0, EXPIRY_TIMESTAMP - Date.now());
-      setTimeLeft({
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((diff / 1000 / 60) % 60),
-        seconds: Math.floor((diff / 1000) % 60),
-        expired: diff <= 0,
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const filteredPackages =
+    activeFilter === "all"
+      ? TUITION_PACKAGES
+      : TUITION_PACKAGES.filter((p) => p.type === activeFilter);
 
-  const getDisplayedTuitionForTier = (pkg, tierId) => {
-    if (tierId === "base") {
-      return {
-        amount: pkg.baseTotal,
-        perSession: `${pkg.basePerSession}/buổi`,
-        note: "Học phí gốc (0%)",
-      };
+  const handleSelectPackage = (pkg, discPct, finalFeeText) => {
+    const sguLabel = isSGU ? "Sinh viên SGU" : "Học viên thường";
+    const groupOption = GROUP_OPTIONS.find((g) => g.value === groupBonus);
+    const groupLabel = groupOption ? groupOption.label : "Cá nhân (+0%)";
+    const selectionSummary = `Đối tượng: ${sguLabel} • Hình thức: ${groupLabel} • Mức giảm áp dụng: ${discPct}% • Học phí: ${finalFeeText}`;
+
+    if (onSelectCourseForBooking) {
+      onSelectCourseForBooking(pkg.programName, selectionSummary);
     }
-    if (tierId === "tier5") {
-      if (pkg.id === "combo_f_550" || pkg.id === "combo_550_650") {
-        return {
-          amount: pkg.tier10,
-          perSession: pkg.tier10PerSession,
-          note: "Combo 2 khóa mặc định giảm ngay -10%",
-        };
-      }
-      if (pkg.id === "combo_full_3") {
-        return {
-          amount: pkg.tier15,
-          perSession: pkg.tier15PerSession,
-          note: "Combo 3 khóa mặc định giảm ngay -15%",
-        };
-      }
-      return {
-        amount: pkg.tier5,
-        perSession: pkg.tier5PerSession,
-        note: "Đã giảm 5% (Nhóm 2 / Giới thiệu)",
-      };
-    }
-    if (tierId === "tier10") {
-      if (pkg.id === "combo_full_3") {
-        return {
-          amount: pkg.tier15,
-          perSession: pkg.tier15PerSession,
-          note: "Combo 3 khóa mặc định giảm ngay -15%",
-        };
-      }
-      return {
-        amount: pkg.tier10,
-        perSession: pkg.tier10PerSession,
-        note: pkg.isCombo ? "Mặc định Combo 2 khóa (-10%)" : "Đã giảm 10% (Sinh viên SGU)",
-      };
-    }
-    if (tierId === "tier15") {
-      return {
-        amount: pkg.tier15,
-        perSession: pkg.tier15PerSession,
-        note: pkg.id === "combo_full_3" ? "Mặc định Combo 3 khóa (-15%)" : "Đã giảm 15% (Cộng dồn ưu đãi)",
-      };
-    }
-    if (tierId === "tier20") {
-      return {
-        amount: pkg.tier20,
-        perSession: pkg.tier20PerSession,
-        note: "Kịch trần HV thường (-20%)",
-      };
-    }
-    // tier25
-    if (!pkg.isCombo && (pkg.id === "target_550" || pkg.id === "target_650")) {
-      return {
-        amount: pkg.tier20,
-        perSession: pkg.tier20PerSession,
-        ref25: `${pkg.tier25} (${pkg.tier25PerSession})`,
-        note: "Khóa lẻ áp dụng trần tối đa -20% (Mở trần -25% khi đăng ký Combo)",
-      };
-    }
-    return {
-      amount: pkg.tier25,
-      perSession: pkg.tier25PerSession,
-      note: pkg.isCombo ? "Kịch trần SV SGU (-25% Combo)" : "Mốc kịch trần SV SGU (-25%)",
-    };
-  };
-
-  const singlePackages = TUITION_PACKAGES.filter((p) => !p.isCombo);
-  const comboPackages = TUITION_PACKAGES.filter((p) => p.isCombo);
-
-  const renderPackageCard = (pkg) => {
-    const activeInfo = getDisplayedTuitionForTier(pkg, selectedTier);
-    return (
-      <div
-        key={pkg.id}
-        className={`bg-white rounded-3xl p-6 flex flex-col justify-between space-y-5 transition-all relative ${
-          pkg.bestValue || pkg.popular
-            ? "border-2 border-black shadow-xl ring-2 ring-black/10"
-            : "border-2 border-neutral-300 hover:border-black shadow-xs"
-        }`}
-      >
-        {(pkg.popular || pkg.bestValue) && (
-          <span className="absolute -top-3.5 right-5 px-3 py-0.5 bg-black text-white text-[10px] font-heading font-black uppercase tracking-wider rounded-full shadow-sm">
-            {pkg.bestValue ? "★ Tối ưu & Tiết kiệm nhất" : "🔥 Phổ biến nhất"}
-          </span>
-        )}
-
-        <div className="space-y-4">
-          {/* Header */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="px-2.5 py-0.5 rounded-md bg-neutral-100 border border-neutral-300 text-[10px] font-mono font-black uppercase text-black">
-                {pkg.badge}
-              </span>
-              <span className="text-xs font-mono font-bold text-neutral-600">
-                Gốc: <del className="num-rose">{pkg.baseTotal}</del>
-              </span>
-            </div>
-            <h4 className="font-serif font-bold text-xl text-black pt-1">
-              {pkg.order}. {pkg.name}
-            </h4>
-            <p className="text-xs font-bold text-neutral-700 flex items-center gap-2">
-              <span>⏱️ <strong className="font-mono num-blue">{pkg.sessions}</strong></span>
-              <span>•</span>
-              <span>{pkg.hoursPerSession}</span>
-            </p>
-          </div>
-
-          {/* Highlighted Selected Tier Price Box */}
-          <div className="p-4 rounded-2xl bg-neutral-50 border-2 border-black space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-bold text-neutral-600">
-              <span>{activeInfo.note}</span>
-              <span className="px-2 py-0.5 rounded bg-black text-white font-mono text-[11px] font-black num-amber">
-                {activeInfo.perSession}
-              </span>
-            </div>
-            <div className="text-2xl sm:text-3xl font-heading font-black font-mono num-amber">
-              {activeInfo.amount}
-            </div>
-            {activeInfo.ref25 && (
-              <div className="text-[11px] text-neutral-600 font-medium pt-0.5 border-t border-neutral-200">
-                Mốc bảng -25%: <span className="font-mono font-bold">{activeInfo.ref25}</span>{" "}
-                <span className="italic">(Chỉ mở trần 25% khi đăng ký Combo)</span>
-              </div>
-            )}
-          </div>
-
-          {/* Quick summary of key discount milestones */}
-          <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
-            <div className="p-2.5 rounded-xl bg-neutral-50 border border-neutral-200">
-              <span className="text-neutral-500 block font-medium">Kịch trần HV thường (-20%)</span>
-              <span className="font-mono font-black text-xs num-blue">
-                {pkg.tier20} ({pkg.tier20PerSession})
-              </span>
-            </div>
-            <div className="p-2.5 rounded-xl bg-neutral-50 border border-neutral-200">
-              <span className="text-neutral-500 block font-medium">
-                {pkg.isCombo ? "Kịch trần SV SGU (-25%)" : "Mốc SV SGU (-10% / -20%)"}
-              </span>
-              <span className="font-mono font-black text-xs num-violet">
-                {pkg.isCombo
-                  ? `${pkg.tier25} (${pkg.tier25PerSession})`
-                  : `${pkg.tier10} → ${pkg.tier20}`}
-              </span>
-            </div>
-          </div>
-
-          {/* Net Cost After 500k IIG Reward */}
-          <div className="p-3.5 rounded-2xl bg-black text-white space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-heading font-bold uppercase tracking-wider text-neutral-300">
-                🎁 Chi phí thực tế sau thưởng IIG {pkg.iigReward}
-              </span>
-            </div>
-            <div className="text-base sm:text-lg font-mono font-black num-emerald">
-              {pkg.netAfterIig}
-            </div>
-            <div className="flex items-center justify-between text-[11px] text-neutral-300">
-              <span>Tương đương mỗi buổi (2h):</span>
-              <strong className="font-mono font-black num-amber">
-                {pkg.netPerSessionAfterIig}
-              </strong>
-            </div>
-          </div>
-        </div>
-
-        {/* CTA Button */}
-        <button
-          type="button"
-          onClick={() =>
-            onSelectCourseForBooking && onSelectCourseForBooking(pkg.programName)
-          }
-          className="w-full py-3 bg-black hover:bg-neutral-800 text-white font-heading font-black text-xs uppercase tracking-wider rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm"
-        >
-          <span>Giữ Mức Phí Này & Tư Vấn Lộ Trình</span>
-          <span>→</span>
-        </button>
-      </div>
-    );
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <style>{`
+        #toeic-pricing-widget.tpw-wrapper {
+          --tpw-primary: #1e3a8a;
+          --tpw-primary-light: #eff6ff;
+          --tpw-accent: #059669;
+          --tpw-accent-light: #ecfdf5;
+          --tpw-sgu: #b45309;
+          --tpw-sgu-bg: #fffbeb;
+          --tpw-sgu-border: #f59e0b;
+          --tpw-text: #0f172a;
+          --tpw-muted: #475569;
+          --tpw-border: #e2e8f0;
+          --tpw-bg: #f8fafc;
+          font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+          color: var(--tpw-text);
+          background: var(--tpw-bg);
+          padding: 32px 20px;
+          border-radius: 16px;
+          border: 1px solid var(--tpw-border);
+          box-sizing: border-box;
+          max-width: 1140px;
+          margin: 0 auto;
+        }
+        #toeic-pricing-widget.tpw-wrapper *,
+        #toeic-pricing-widget.tpw-wrapper *::before,
+        #toeic-pricing-widget.tpw-wrapper *::after {
+          box-sizing: border-box;
+          font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        }
+        #toeic-pricing-widget .tpw-header {
+          text-align: center;
+          margin-bottom: 24px;
+        }
+        #toeic-pricing-widget .tpw-badge-top {
+          display: inline-block;
+          background: var(--tpw-primary-light);
+          color: var(--tpw-primary);
+          font-weight: 700;
+          font-size: 13px;
+          padding: 6px 14px;
+          border-radius: 999px;
+          margin-bottom: 10px;
+        }
+        #toeic-pricing-widget .tpw-title {
+          font-size: 26px;
+          font-weight: 900;
+          margin: 0 0 8px;
+          color: var(--tpw-text) !important;
+          line-height: 1.3;
+        }
+        #toeic-pricing-widget .tpw-subtitle {
+          font-size: 15px;
+          color: var(--tpw-muted);
+          margin: 0;
+        }
+
+        /* Khu vực Bộ lọc tương tác */
+        #toeic-pricing-widget .tpw-controls {
+          background: #ffffff;
+          border: 1px solid var(--tpw-border);
+          border-radius: 14px;
+          padding: 18px;
+          margin-bottom: 24px;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        #toeic-pricing-widget .tpw-control-row {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+
+        /* Nút tích chọn SGU */
+        #toeic-pricing-widget .tpw-sgu-box {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          background: var(--tpw-sgu-bg);
+          border: 1.5px solid var(--tpw-sgu-border);
+          padding: 12px 16px;
+          border-radius: 10px;
+          cursor: pointer;
+          user-select: none;
+          transition: all 0.2s ease;
+          flex: 1 1 320px;
+        }
+        #toeic-pricing-widget .tpw-sgu-box:hover {
+          background: #fef3c7;
+        }
+        #toeic-pricing-widget .tpw-sgu-box input[type="checkbox"] {
+          width: 20px;
+          height: 20px;
+          accent-color: var(--tpw-sgu);
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+        #toeic-pricing-widget .tpw-sgu-text strong {
+          display: block;
+          font-size: 15px;
+          color: #92400e;
+        }
+        #toeic-pricing-widget .tpw-sgu-text span {
+          font-size: 13px;
+          color: #b45309;
+        }
+
+        /* Bộ chọn Nhóm / Giới thiệu */
+        #toeic-pricing-widget .tpw-group-selector {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          flex: 1 1 360px;
+          justify-content: flex-end;
+        }
+        #toeic-pricing-widget .tpw-group-btn {
+          border: 1px solid var(--tpw-border);
+          background: #ffffff;
+          color: var(--tpw-muted);
+          padding: 9px 13px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        #toeic-pricing-widget .tpw-group-btn:hover {
+          border-color: var(--tpw-primary);
+          color: var(--tpw-primary);
+        }
+        #toeic-pricing-widget .tpw-group-btn.active {
+          background: var(--tpw-primary);
+          border-color: var(--tpw-primary);
+          color: #ffffff;
+        }
+
+        /* Tabs lọc Khóa lẻ / Combo */
+        #toeic-pricing-widget .tpw-tabs {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          border-top: 1px solid var(--tpw-border);
+          padding-top: 14px;
+        }
+        #toeic-pricing-widget .tpw-tab {
+          border: 1px solid var(--tpw-border);
+          background: var(--tpw-bg);
+          color: var(--tpw-text);
+          padding: 8px 16px;
+          border-radius: 999px;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        #toeic-pricing-widget .tpw-tab.active {
+          background: var(--tpw-text);
+          border-color: var(--tpw-text);
+          color: #ffffff;
+        }
+
+        /* Lưới thẻ học phí */
+        #toeic-pricing-widget .tpw-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+          gap: 20px;
+          margin-bottom: 28px;
+        }
+        #toeic-pricing-widget .tpw-card {
+          background: #ffffff;
+          border: 1.5px solid var(--tpw-border);
+          border-radius: 14px;
+          padding: 22px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          position: relative;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        #toeic-pricing-widget .tpw-card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+        }
+        #toeic-pricing-widget .tpw-card.featured {
+          border-color: var(--tpw-primary);
+          box-shadow: 0 6px 20px rgba(30, 58, 138, 0.1);
+        }
+        #toeic-pricing-widget .tpw-card-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 10px;
+        }
+        #toeic-pricing-widget .tpw-cat-tag {
+          font-size: 12px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.4px;
+          padding: 4px 10px;
+          border-radius: 6px;
+          background: var(--tpw-primary-light);
+          color: var(--tpw-primary);
+        }
+        #toeic-pricing-widget .tpw-card.featured .tpw-cat-tag {
+          background: var(--tpw-primary);
+          color: #ffffff;
+        }
+        #toeic-pricing-widget .tpw-disc-badge {
+          font-size: 12px;
+          font-weight: 700;
+          padding: 4px 10px;
+          border-radius: 6px;
+          background: #fee2e2;
+          color: #b91c1c;
+        }
+        #toeic-pricing-widget .tpw-course-name {
+          font-size: 19px;
+          font-weight: 900;
+          margin: 0 0 4px;
+          color: var(--tpw-text) !important;
+        }
+        #toeic-pricing-widget .tpw-course-meta {
+          font-size: 13.5px;
+          color: var(--tpw-muted);
+          margin: 0 0 16px;
+        }
+
+        /* Khu vực hiển thị giá */
+        #toeic-pricing-widget .tpw-price-box {
+          background: var(--tpw-bg);
+          border-radius: 10px;
+          padding: 14px;
+          margin-bottom: 14px;
+        }
+        #toeic-pricing-widget .tpw-old-price {
+          font-size: 13.5px;
+          color: #64748b;
+          margin-bottom: 2px;
+          min-height: 18px;
+        }
+        #toeic-pricing-widget .tpw-old-price.has-discount {
+          color: #94a3b8;
+          text-decoration: line-through;
+        }
+        #toeic-pricing-widget .tpw-final-price {
+          font-size: 28px;
+          font-weight: 900;
+          color: var(--tpw-primary);
+          line-height: 1.2;
+          font-variant-numeric: tabular-nums;
+        }
+        #toeic-pricing-widget .tpw-unit-rate {
+          font-size: 13px;
+          font-weight: 700;
+          color: var(--tpw-muted);
+          margin-top: 4px;
+          font-variant-numeric: tabular-nums;
+        }
+        #toeic-pricing-widget .tpw-cap-note {
+          font-size: 11.5px;
+          color: var(--tpw-sgu);
+          font-weight: 700;
+          margin-top: 4px;
+        }
+
+        /* Thông tin chi tiết & Thưởng IIG */
+        #toeic-pricing-widget .tpw-details {
+          list-style: none;
+          padding: 0;
+          margin: 0 0 18px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          font-size: 13.5px;
+        }
+        #toeic-pricing-widget .tpw-details li {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          color: var(--tpw-text);
+          line-height: 1.45;
+        }
+        #toeic-pricing-widget .tpw-reward-highlight {
+          background: var(--tpw-accent-light);
+          border: 1px dashed var(--tpw-accent);
+          border-radius: 8px;
+          padding: 10px 12px;
+          margin-bottom: 16px;
+          font-size: 13px;
+          color: #065f46;
+          line-height: 1.45;
+        }
+        #toeic-pricing-widget .tpw-reward-highlight strong {
+          color: #047857;
+          font-size: 14px;
+        }
+        #toeic-pricing-widget .tpw-neutral-note {
+          background: #f1f5f9;
+          border-radius: 8px;
+          padding: 10px 12px;
+          margin-bottom: 16px;
+          font-size: 13px;
+          color: var(--tpw-muted);
+          line-height: 1.45;
+        }
+
+        #toeic-pricing-widget .tpw-cta-btn {
+          width: 100%;
+          padding: 12px 16px;
+          border: none;
+          border-radius: 10px;
+          background: var(--tpw-primary);
+          color: #ffffff;
+          font-size: 15px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: background 0.15s ease;
+        }
+        #toeic-pricing-widget .tpw-cta-btn:hover {
+          background: #172554;
+        }
+
+        /* Khối lưu ý cuối bảng */
+        #toeic-pricing-widget .tpw-notes {
+          background: #ffffff;
+          border: 1px solid var(--tpw-border);
+          border-radius: 12px;
+          padding: 18px 20px;
+          font-size: 13.5px;
+          color: var(--tpw-muted);
+          line-height: 1.6;
+        }
+        #toeic-pricing-widget .tpw-notes h4 {
+          margin: 0 0 10px;
+          font-size: 15px;
+          font-weight: 700;
+          color: var(--tpw-text) !important;
+        }
+        #toeic-pricing-widget .tpw-notes ul {
+          margin: 0;
+          padding-left: 18px;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          list-style-type: disc;
+        }
+        #toeic-pricing-widget .tpw-notes strong {
+          color: var(--tpw-text);
+        }
+        #toeic-pricing-widget .tpw-notes code {
+          background: #f1f5f9;
+          padding: 1px 6px;
+          border-radius: 4px;
+          font-weight: 700;
+          color: var(--tpw-primary);
+        }
+
+        @media (max-width: 640px) {
+          #toeic-pricing-widget .tpw-title { font-size: 22px; }
+          #toeic-pricing-widget .tpw-group-selector { justify-content: flex-start; }
+          #toeic-pricing-widget .tpw-group-btn { flex: 1 1 auto; text-align: center; }
+        }
+      `}</style>
+
       {/* =====================================================================
-          1. COUNTDOWN BANNER TO 00:00 01.01.2027
+          1. PHẦN LỊCH HỌC CÁC LỚP (GIỮ NGUYÊN THEO YÊU CẦU)
       ===================================================================== */}
-      <div className="bg-black text-white rounded-3xl p-6 sm:p-8 border-2 border-black shadow-2xl">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-7 space-y-2.5 text-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-black text-[11px] font-heading font-black uppercase tracking-wider">
-              <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping" />
-              <span>Biểu Phí Ưu Đãi Áp Dụng Tới 00h00 Ngày 01.01.2027</span>
-            </div>
-            <h3 className="text-2xl sm:text-3xl font-serif font-bold text-white leading-tight">
-              Bảng Báo Phí & Lộ Trình Học Tinh Gọn (2 Tiếng/Buổi • 2 Buổi/Tuần)
-            </h3>
-            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-              Đơn giá gốc <strong className="font-mono num-amber">80.000đ – 100.000đ – 120.000đ/buổi</strong>. Nhờ giảm trực tiếp tổng học phí từng khóa, mức thực đóng sau ưu đãi rơi thẳng vào vùng{" "}
-              <strong className="font-mono num-emerald">60.000đ – 86.857đ/buổi</strong> (và chỉ còn từ{" "}
-              <strong className="font-mono num-amber">43.800đ/buổi</strong> sau khi nhận thưởng nóng{" "}
-              <strong className="font-mono num-emerald">500.000đ</strong> thi đạt chứng chỉ IIG).
-            </p>
-          </div>
-
-          {/* Real-Time Countdown Boxes */}
-          <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center space-y-2">
-            <span className="text-[11px] font-mono uppercase tracking-widest text-neutral-300 font-bold">
-              ⏳ Thời gian còn lại áp dụng biểu phí này:
-            </span>
-            <div className="grid grid-cols-4 gap-2 sm:gap-3 w-full max-w-sm">
-              <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-700 text-center">
-                <div className="text-2xl sm:text-3xl font-mono font-black num-amber">
-                  {String(timeLeft.days).padStart(2, "0")}
-                </div>
-                <span className="text-[10px] font-heading font-bold uppercase text-neutral-400">
-                  Ngày
-                </span>
-              </div>
-              <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-700 text-center">
-                <div className="text-2xl sm:text-3xl font-mono font-black num-emerald">
-                  {String(timeLeft.hours).padStart(2, "0")}
-                </div>
-                <span className="text-[10px] font-heading font-bold uppercase text-neutral-400">
-                  Giờ
-                </span>
-              </div>
-              <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-700 text-center">
-                <div className="text-2xl sm:text-3xl font-mono font-black num-blue">
-                  {String(timeLeft.minutes).padStart(2, "0")}
-                </div>
-                <span className="text-[10px] font-heading font-bold uppercase text-neutral-400">
-                  Phút
-                </span>
-              </div>
-              <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-700 text-center">
-                <div className="text-2xl sm:text-3xl font-mono font-black num-rose">
-                  {String(timeLeft.seconds).padStart(2, "0")}
-                </div>
-                <span className="text-[10px] font-heading font-bold uppercase text-neutral-400">
-                  Giây
-                </span>
-              </div>
-            </div>
-            <span className="text-[11px] font-mono text-neutral-400">
-              Hạn chót: <strong className="num-amber">00:00:00 — 01/01/2027</strong>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* =====================================================================
-          2. CLASS SCHEDULE & POLICY RULES (TINH GỌN, DỄ NHÌN)
-      ===================================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Class Schedule Card */}
-        <div className="lg:col-span-6 p-6 bg-white rounded-3xl border-2 border-black shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
-            <div>
-              <span className="text-[10px] font-mono uppercase tracking-wider font-extrabold text-neutral-600 block">
-                Phương Án A • Cố Định Hàng Tuần
-              </span>
-              <h4 className="font-serif font-bold text-lg text-black">
-                📅 Lịch Học Các Lớp (<span className="font-mono num-blue">2h</span>/Buổi • <span className="font-mono num-emerald">2</span> Buổi/Tuần)
-              </h4>
-            </div>
-            <span className="px-2.5 py-1 rounded-lg bg-black text-white font-mono text-xs font-black">
-              4 Ca Học
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-300 space-y-2">
-              <span className="px-2 py-0.5 rounded bg-black text-white font-heading font-bold text-[10px] uppercase">
-                Lớp Trong Tuần
-              </span>
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between font-bold text-black">
-                  <span>• Thứ 3 – Thứ 5:</span>
-                  <span className="font-mono font-black num-blue">09h00 – 11h00</span>
-                </div>
-                <div className="flex items-center justify-between font-bold text-black">
-                  <span>• Thứ 4 – Thứ 6:</span>
-                  <span className="font-mono font-black num-blue">09h00 – 11h00</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-300 space-y-2">
-              <span className="px-2 py-0.5 rounded bg-black text-white font-heading font-bold text-[10px] uppercase">
-                Lớp Cuối Tuần
-              </span>
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between font-bold text-black">
-                  <span>• T7 – CN (Sáng):</span>
-                  <span className="font-mono font-black num-emerald">09h00 – 11h00</span>
-                </div>
-                <div className="flex items-center justify-between font-bold text-black">
-                  <span>• T7 – CN (Chiều):</span>
-                  <span className="font-mono font-black num-amber">15h00 – 17h00</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Important Cap Policy Note */}
-        <div className="lg:col-span-6 p-6 bg-white rounded-3xl border-2 border-black shadow-xs flex flex-col justify-between space-y-3">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
-              <h4 className="font-serif font-bold text-lg text-black">
-                📌 Quy Định Cộng Dồn & Trần Ưu Đãi Học Phí
-              </h4>
-              <span className="px-2.5 py-1 rounded-lg bg-neutral-100 border border-neutral-300 font-mono text-xs font-black num-rose">
-                Lưu ý quan trọng
-              </span>
-            </div>
-            <ul className="space-y-2 text-xs text-neutral-800 leading-relaxed font-medium pt-1">
-              <li className="flex items-start gap-2">
-                <span className="font-mono font-black num-rose">1.</span>
-                <span>
-                  <strong>Trần <span className="font-mono num-rose">25%</span> SGU chỉ áp dụng cho gói Combo (từ 2 khóa trở lên)</strong>, không áp dụng cho khóa lẻ <span className="font-mono num-blue">16</span> buổi / <span className="font-mono num-blue">12</span> buổi.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="font-mono font-black num-amber">2.</span>
-                <span>
-                  Với khóa lẻ <strong>Target 550 (<span className="font-mono num-amber">1.600.000đ</span>)</strong> và <strong>Target 650+ (<span className="font-mono num-amber">1.440.000đ</span>)</strong>, giới hạn mức giảm tối đa là <strong className="font-mono num-blue">20%</strong> cho mọi đối tượng (kể cả sinh viên SGU).
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="font-mono font-black num-emerald">3.</span>
-                <span>
-                  <strong>Thưởng nóng <span className="font-mono num-emerald">500.000đ</span> tiền mặt</strong> khi học viên thi đạt mục tiêu đầu ra tại IIG Vietnam (áp dụng cho các khóa từ Target 550 trở lên).
-                </span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      {/* =====================================================================
-          3. INTERACTIVE DISCOUNT TIER SELECTOR & VIEW MODE SWITCHER
-      ===================================================================== */}
-      <div className="p-5 bg-white rounded-3xl border-2 border-black shadow-xs space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="max-w-[1140px] mx-auto p-6 bg-white rounded-2xl border-2 border-black shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-3">
           <div>
-            <h4 className="text-sm font-heading font-black uppercase tracking-wider text-black">
-              🎯 Bước 1: Chọn Đối Tượng Ưu Đãi Của Bạn Để Xem Ngay Mức Học Phí
+            <span className="text-[11px] uppercase tracking-wider font-extrabold text-neutral-600 block">
+              Phương Án A • Cố Định Hàng Tuần
+            </span>
+            <h4 className="font-bold text-lg sm:text-xl text-black">
+              📅 Lịch Học Các Lớp (<span className="font-mono num-blue">2h</span>/Buổi •{" "}
+              <span className="font-mono num-emerald">2</span> Buổi/Tuần)
             </h4>
-            <p className="text-xs text-neutral-600 mt-0.5">
-              Bấm vào mức ưu đãi bên dưới để hệ thống tự động tính học phí và đơn giá/buổi cho từng gói:
-            </p>
+          </div>
+          <span className="px-3 py-1 rounded-lg bg-black text-white font-mono text-xs font-black">
+            4 Ca Học
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-300 space-y-2.5">
+            <span className="px-2.5 py-0.5 rounded bg-black text-white font-bold text-[11px] uppercase inline-block">
+              Lớp Trong Tuần
+            </span>
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between font-bold text-black">
+                <span>• Thứ 3 – Thứ 5:</span>
+                <span className="font-mono font-black num-blue">09h00 – 11h00</span>
+              </div>
+              <div className="flex items-center justify-between font-bold text-black">
+                <span>• Thứ 4 – Thứ 6:</span>
+                <span className="font-mono font-black num-blue">09h00 – 11h00</span>
+              </div>
+            </div>
           </div>
 
-          {/* View Mode Toggle */}
-          <div className="inline-flex p-1 bg-neutral-100 rounded-xl border border-neutral-300 gap-1 self-start md:self-center shrink-0">
-            {[
-              { id: "both", label: "Xem Thẻ + Bảng Đầy Đủ" },
-              { id: "cards", label: "Chỉ Xem Thẻ Tinh Gọn" },
-              { id: "table", label: "Chỉ Xem Bảng Ma Trận" },
-            ].map((vm) => (
+          <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-300 space-y-2.5">
+            <span className="px-2.5 py-0.5 rounded bg-black text-white font-bold text-[11px] uppercase inline-block">
+              Lớp Cuối Tuần
+            </span>
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between font-bold text-black">
+                <span>• T7 – CN (Sáng):</span>
+                <span className="font-mono font-black num-emerald">09h00 – 11h00</span>
+              </div>
+              <div className="flex items-center justify-between font-bold text-black">
+                <span>• T7 – CN (Chiều):</span>
+                <span className="font-mono font-black num-amber">15h00 – 17h00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* =====================================================================
+          2. BẢNG HỌC PHÍ TƯƠNG TÁC TOEIC (CÓ TÍCH SGU & BỘ LỌC COMBO)
+      ===================================================================== */}
+      <div id="toeic-pricing-widget" className="tpw-wrapper">
+        {/* Tiêu đề */}
+        <div className="tpw-header">
+          <span className="tpw-badge-top">
+            ƯU ĐÃI KHÓA KHAI TRƯƠNG • SĨ SỐ TỐI ĐA 10 HV/LỚP
+          </span>
+          <h2 className="tpw-title">Bảng Học Phí &amp; Lộ Trình Luyện Thi TOEIC</h2>
+          <p className="tpw-subtitle">
+            Học trực tiếp qua Google Meet (2 buổi/tuần • 120 phút/buổi) • Tích chọn ưu đãi bên dưới để xem học phí chính xác
+          </p>
+        </div>
+
+        {/* Bộ điều khiển lọc tương tác */}
+        <div className="tpw-controls">
+          <div className="tpw-control-row">
+            {/* Nút tích chọn Sinh viên SGU */}
+            <label className="tpw-sgu-box" htmlFor="tpw-sgu-checkbox">
+              <input
+                type="checkbox"
+                id="tpw-sgu-checkbox"
+                checked={isSGU}
+                onChange={(e) => setIsSGU(e.target.checked)}
+              />
+              <div className="tpw-sgu-text">
+                <strong>🎓 Tôi là sinh viên ĐH Sài Gòn (SGU)</strong>
+                <span>
+                  Tự động giảm thêm 10% (Cộng dồn tối đa 20% khóa lẻ • 25% gói Combo)
+                </span>
+              </div>
+            </label>
+
+            {/* Bộ chọn hình thức đăng ký Nhóm / Giới thiệu */}
+            <div className="tpw-group-selector" role="group" aria-label="Chọn ưu đãi nhóm">
+              {GROUP_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={`tpw-group-btn ${groupBonus === opt.value ? "active" : ""}`}
+                  onClick={() => setGroupBonus(opt.value)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Bộ lọc loại khóa: Tất cả / Khóa lẻ / Combo 2 / Combo 3 */}
+          <div className="tpw-tabs" role="tablist">
+            {FILTER_TABS.map((tab) => (
               <button
-                key={vm.id}
+                key={tab.id}
                 type="button"
-                onClick={() => setViewMode(vm.id)}
-                className={`px-3 py-1.5 rounded-lg text-[11px] font-heading font-bold transition cursor-pointer ${
-                  viewMode === vm.id
-                    ? "bg-black text-white shadow-2xs"
-                    : "text-neutral-700 hover:text-black"
-                }`}
+                role="tab"
+                aria-selected={activeFilter === tab.id}
+                className={`tpw-tab ${activeFilter === tab.id ? "active" : ""}`}
+                onClick={() => setActiveFilter(tab.id)}
               >
-                {vm.label}
+                {tab.label}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Tier Filter Buttons */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          {DISCOUNT_TIERS.map((tier) => {
-            const active = selectedTier === tier.id;
+        {/* Danh sách thẻ gói học */}
+        <div id="tpw-cards-container" className="tpw-grid">
+          {filteredPackages.map((pkg) => {
+            const sguBonus = isSGU ? 0.10 : 0;
+            const rawTotalDisc = pkg.comboDisc + sguBonus + groupBonus;
+            const cap = isSGU ? pkg.maxCapSgu : pkg.maxCapReg;
+            const appliedDisc = Math.min(rawTotalDisc, cap);
+            const isCapped = rawTotalDisc > cap;
+
+            const discPct = Math.round(appliedDisc * 100);
+            const finalFee = Math.round(pkg.baseFee * (1 - appliedDisc));
+            const perSession = Math.round(finalFee / pkg.sessions);
+
+            const netAfterReward = finalFee - pkg.iigReward;
+            const perSessionAfterReward = Math.round(netAfterReward / pkg.sessions);
+            const finalFeeText = formatVND(finalFee);
+
             return (
-              <button
-                key={tier.id}
-                type="button"
-                onClick={() => setSelectedTier(tier.id)}
-                className={`p-3 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
-                  active
-                    ? "bg-black text-white border-black shadow-md scale-[1.01]"
-                    : "bg-neutral-50 text-black border-neutral-300 hover:border-black"
-                }`}
+              <div
+                key={pkg.id}
+                className={`tpw-card ${pkg.featured ? "featured" : ""}`}
               >
-                <div className="flex items-center justify-between gap-1 mb-1">
-                  <span className="text-[10px] font-mono uppercase opacity-75 font-bold">
-                    Mức ưu đãi
-                  </span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded font-mono text-[11px] font-black ${
-                      active
-                        ? "bg-white text-black num-amber"
-                        : "bg-white border border-neutral-300 num-blue"
-                    }`}
+                <div>
+                  <div className="tpw-card-top">
+                    <span className="tpw-cat-tag">{pkg.category}</span>
+                    {discPct > 0 && (
+                      <span className="tpw-disc-badge">Giảm {discPct}%</span>
+                    )}
+                  </div>
+                  <h3 className="tpw-course-name">{pkg.name}</h3>
+                  <p className="tpw-course-meta">{pkg.meta}</p>
+
+                  <div className="tpw-price-box">
+                    <div
+                      className={`tpw-old-price ${discPct > 0 ? "has-discount" : ""}`}
+                    >
+                      {discPct > 0
+                        ? `Học phí gốc: ${formatVND(pkg.baseFee)}`
+                        : "Học phí niêm yết"}
+                    </div>
+                    <div className="tpw-final-price">{finalFeeText}</div>
+                    <div className="tpw-unit-rate">
+                      Trung bình: {formatVND(perSession)} / buổi 2 tiếng
+                    </div>
+                    {isCapped && (
+                      <div className="tpw-cap-note">
+                        * Đã áp dụng mức giảm kịch trần {Math.round(cap * 100)}%
+                      </div>
+                    )}
+                  </div>
+
+                  <ul className="tpw-details">
+                    <li>
+                      <span>✓</span>
+                      <span>{pkg.note}</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div>
+                  {pkg.iigReward > 0 ? (
+                    <div className="tpw-reward-highlight">
+                      🎁 Hoàn nóng <strong>{formatVND(pkg.iigReward)}</strong> khi đạt Target IIG
+                      <br />
+                      👉 Chi phí thực tế chỉ còn:{" "}
+                      <strong>{formatVND(netAfterReward)}</strong> (~
+                      {formatVND(perSessionAfterReward)}/buổi)
+                    </div>
+                  ) : (
+                    <div className="tpw-neutral-note">
+                      🎯 Cam kết đủ nền tảng 400+ để chuyển tiếp thẳng lên lớp Target 550
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className="tpw-cta-btn"
+                    onClick={() =>
+                      handleSelectPackage(pkg, discPct, finalFeeText)
+                    }
                   >
-                    {tier.badge}
-                  </span>
+                    Đăng ký &amp; Test đầu vào miễn phí
+                  </button>
                 </div>
-                <div className="text-xs font-heading font-black leading-snug">
-                  {tier.shortLabel}
-                </div>
-              </button>
+              </div>
             );
           })}
         </div>
+
+        {/* Lưu ý quan trọng ngay dưới bảng giá */}
+        <div className="tpw-notes">
+          <h4>📌 Lưu ý về chính sách ưu đãi &amp; hoàn tiền đạt Target</h4>
+          <ul>
+            <li>
+              <strong>Quy tắc cộng dồn ưu đãi:</strong> Các mức giảm (Combo + Sinh viên SGU + Nhóm/Giới thiệu) được cộng dồn tự động nhưng tổng mức giảm tối đa không vượt quá <strong>20%</strong> đối với Khóa lẻ, <strong>20%</strong> đối với Combo (HV thường) và <strong>25%</strong> đối với Combo (SV SGU có thẻ sinh viên hoặc email <code>@sgu.edu.vn</code>).
+            </li>
+            <li>
+              <strong>Thưởng nóng 500.000đ tiền mặt đạt Target IIG:</strong> Áp dụng <strong>1 lần duy nhất</strong> khi học viên hoàn thành khóa cuối của lộ trình đã đăng ký (<strong>Target 550</strong> hoặc <strong>Target 650+</strong>), làm đủ tối thiểu 85% bài tập trên Google Forms và nộp phiếu điểm TOEIC chính thức của IIG trong vòng 60 ngày kèm phản hồi thực tế.
+            </li>
+            <li>
+              <strong>Đánh giá đầu vào miễn phí:</strong> Học viên được làm bài <em>Placement Test</em> tự động trên Google Forms trước khi xếp lớp đúng trình độ.
+            </li>
+          </ul>
+        </div>
       </div>
-
-      {/* =====================================================================
-          4. STREAMLINED CARDS VIEW (3 SINGLE COURSES & 3 COMBO PACKAGES)
-      ===================================================================== */}
-      {(viewMode === "cards" || viewMode === "both") && (
-        <div className="space-y-8">
-          {/* Group A: 3 Single Courses */}
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-black pb-2">
-              <h4 className="text-base sm:text-lg font-serif font-bold text-black">
-                A. Nhóm Khóa Học Lẻ Theo Từng Cấp Độ (Trần giảm tối đa <span className="font-mono num-blue">-20%</span>)
-              </h4>
-              <span className="text-xs font-mono font-bold text-neutral-600">
-                12 – 16 buổi/khóa • 2 tiếng/buổi
-              </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {singlePackages.map(renderPackageCard)}
-            </div>
-          </div>
-
-          {/* Group B: 3 Combo Packages */}
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-black pb-2">
-              <h4 className="text-base sm:text-lg font-serif font-bold text-black">
-                B. Nhóm Lộ Trình Combo Tiết Kiệm (Mặc định giảm <span className="font-mono num-amber">-10% đến -15%</span> • Mở trần <span className="font-mono num-rose">-25%</span> SV SGU)
-              </h4>
-              <span className="text-xs font-mono font-bold text-neutral-600">
-                28 – 44 buổi • Tiết kiệm nhất
-              </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {comboPackages.map(renderPackageCard)}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =====================================================================
-          5. FULL 10-COLUMN COMPARISON MATRIX TABLE
-      ===================================================================== */}
-      {(viewMode === "table" || viewMode === "both") && (
-        <div className="bg-white rounded-3xl border-2 border-black shadow-sm overflow-hidden">
-          <div className="p-5 bg-black text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h4 className="text-sm sm:text-base font-heading font-black uppercase tracking-wider text-white">
-                📊 Bảng Ma Trận Tổng Hợp Chi Tiết Toàn Bộ Biểu Phí & Các Mốc Ưu Đãi
-              </h4>
-              <p className="text-xs text-neutral-300 mt-0.5">
-                So sánh trực diện 6 gói lộ trình từ Học phí gốc (0%) đến Kịch trần (-20% / -25% SGU) và Chi phí thực tế sau thưởng IIG 500.000đ
-              </p>
-            </div>
-            <span className="px-3 py-1 rounded-full bg-white text-black font-mono text-xs font-black num-emerald shrink-0 self-start sm:self-center">
-              60k – 86,9k/buổi
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs min-w-[1150px]">
-              <thead>
-                <tr className="bg-neutral-100 text-black border-b-2 border-black font-heading font-black text-[11px] uppercase">
-                  <th className="py-3.5 px-3.5 border-r border-neutral-300">
-                    Cấp độ / Gói lộ trình
-                  </th>
-                  <th className="py-3.5 px-3 border-r border-neutral-300 text-center">
-                    Thời lượng (2h/buổi)
-                  </th>
-                  <th className="py-3.5 px-3 border-r border-neutral-300 text-right">
-                    Giá gốc / buổi
-                  </th>
-                  <th className="py-3.5 px-3 border-r border-neutral-300 text-right">
-                    Học phí gốc (0%)
-                  </th>
-                  <th className="py-3.5 px-3 border-r border-neutral-300 text-right">
-                    Giảm 5% (Nhóm 2 / GT)
-                  </th>
-                  <th className="py-3.5 px-3 border-r border-neutral-300 text-right">
-                    Giảm 10% (SGU)
-                  </th>
-                  <th className="py-3.5 px-3 border-r border-neutral-300 text-right">
-                    Giảm 15% (Combo 3 / Cộng dồn)
-                  </th>
-                  <th className="py-3.5 px-3 border-r border-neutral-300 text-right bg-neutral-200/70">
-                    Kịch trần HV thường (-20%)
-                  </th>
-                  <th className="py-3.5 px-3 border-r border-neutral-300 text-right bg-neutral-200/70">
-                    Kịch trần SV SGU (-25%)*
-                  </th>
-                  <th className="py-3.5 px-3.5 text-right bg-neutral-200 text-black">
-                    Chi phí thực tế sau thưởng IIG 500k
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-200 font-medium">
-                {TUITION_PACKAGES.map((pkg) => (
-                  <tr
-                    key={pkg.id}
-                    className={`hover:bg-neutral-50 transition ${
-                      pkg.isCombo ? "bg-neutral-50/50" : "bg-white"
-                    }`}
-                  >
-                    <td className="py-3.5 px-3.5 border-r border-neutral-200 font-bold text-black">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-black num-blue">
-                          {pkg.order}.
-                        </span>
-                        <span>{pkg.name}</span>
-                      </div>
-                      <span className="text-[10px] text-neutral-500 block font-normal mt-0.5">
-                        {pkg.badge}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-3 border-r border-neutral-200 text-center font-mono font-bold text-black">
-                      {pkg.sessions}
-                    </td>
-                    <td className="py-3.5 px-3 border-r border-neutral-200 text-right font-mono font-bold text-neutral-700">
-                      {pkg.basePerSession}
-                    </td>
-                    <td className="py-3.5 px-3 border-r border-neutral-200 text-right font-mono font-bold num-rose">
-                      {pkg.baseTotal}
-                    </td>
-                    <td className="py-3.5 px-3 border-r border-neutral-200 text-right font-mono font-bold text-black">
-                      {pkg.tier5}
-                    </td>
-                    <td className="py-3.5 px-3 border-r border-neutral-200 text-right font-mono font-bold text-black">
-                      {pkg.tier10}
-                      {pkg.isCombo && pkg.tier10 !== "Mặc định -15%" ? (
-                        <span className="block text-[10px] num-blue">
-                          ({pkg.tier10PerSession})
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="py-3.5 px-3 border-r border-neutral-200 text-right font-mono font-bold text-black">
-                      {pkg.tier15}
-                      {pkg.id === "combo_full_3" && (
-                        <span className="block text-[10px] num-blue">
-                          ({pkg.tier15PerSession})
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-3 border-r border-neutral-200 text-right font-mono font-black num-blue bg-neutral-100/70">
-                      <div>{pkg.tier20}</div>
-                      <span className="text-[10px] text-neutral-600">
-                        ({pkg.tier20PerSession})
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-3 border-r border-neutral-200 text-right font-mono font-black num-amber bg-neutral-100/70">
-                      <div>{pkg.tier25}</div>
-                      <span className="text-[10px] text-neutral-600 block">
-                        ({pkg.tier25PerSession})
-                      </span>
-                      {!pkg.isCombo &&
-                        (pkg.id === "target_550" || pkg.id === "target_650") && (
-                          <span className="text-[9px] font-sans font-bold text-neutral-500 block">
-                            *Khóa lẻ trần 20%
-                          </span>
-                        )}
-                    </td>
-                    <td className="py-3.5 px-3.5 text-right font-mono bg-neutral-50">
-                      <div className="font-black text-xs sm:text-sm num-emerald">
-                        {pkg.netAfterIig}
-                      </div>
-                      <span className="text-[10px] font-bold num-amber block">
-                        ({pkg.netPerSessionAfterIig})
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="p-4 bg-neutral-100 border-t border-neutral-300 text-xs text-black flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <strong>*Lưu ý quy định trần 25% SGU:</strong> Chỉ áp dụng khi đăng ký từ <strong>Combo 2 khóa trở lên</strong>. Với khóa lẻ Target 550 (<span className="font-mono font-bold num-amber">1.600.000đ</span>) và Target 650+ (<span className="font-mono font-bold num-amber">1.440.000đ</span>), mức giảm tối đa cho mọi đối tượng (kể cả SGU) là <strong className="font-mono num-blue">20%</strong>.
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

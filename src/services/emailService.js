@@ -258,7 +258,7 @@ export const wrapEmailInHtml = ({
       margin: 0;
       padding: 0;
       background-color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
       color: #1e293b;
       line-height: 1.6;
     }

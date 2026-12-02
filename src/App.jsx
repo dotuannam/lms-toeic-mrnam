@@ -24,9 +24,15 @@ import { GlobalAnnouncementBanner } from "./components/common/GlobalAnnouncement
 import { DesktopTitleBar } from "./components/layout/DesktopTitleBar";
 
 const AppContent = () => {
-  const { currentUser, role, isStaff, userProfile, loading } = useAuth();
+  const { currentUser, role, isStaff, userProfile, loading, logout } = useAuth();
   const [adminTab, setAdminTab] = useState(() => (role === "instructor" ? "classes" : "students"));
   const [viewMode, setViewMode] = useState("admin"); // 'admin' | 'student_preview' | 'landing'
+  const [previewLandingOnAdminApp, setPreviewLandingOnAdminApp] = useState(false);
+
+  const isAndroidAdminApp =
+    typeof window !== "undefined" &&
+    (Boolean(window.androidAdminAPI?.isAndroidAdmin) ||
+      new URLSearchParams(window.location.search).get("platform") === "android-admin");
 
   // Subpage Route tracking for Placement Test (/placement-test)
   const [currentRoute, setCurrentRoute] = useState(() => {
@@ -100,6 +106,34 @@ const AppContent = () => {
     }
   }, [role]);
 
+  // Register Android Hardware Back Button handler
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.__handleAndroidBack = () => {
+      if (currentRoute === "placement-test") {
+        navigateToHome();
+        return true;
+      }
+      if (!currentUser && previewLandingOnAdminApp) {
+        setPreviewLandingOnAdminApp(false);
+        return true;
+      }
+      if (currentUser && isStaff && viewMode !== "admin") {
+        setViewMode("admin");
+        return true;
+      }
+      const defaultTab = role === "instructor" ? "classes" : "students";
+      if (currentUser && isStaff && adminTab !== defaultTab) {
+        setAdminTab(defaultTab);
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete window.__handleAndroidBack;
+    };
+  }, [currentRoute, currentUser, previewLandingOnAdminApp, isStaff, viewMode, adminTab, role]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#1c1610] flex flex-col text-white">
@@ -128,16 +162,71 @@ const AppContent = () => {
     );
   }
 
-  // Unauthenticated -> Render Landing Page with Global Announcement & Integrated Login
+  // Unauthenticated -> In Android Admin App, open Dedicated Admin Login directly (unless previewing landing page)
   if (!currentUser) {
+    if (isAndroidAdminApp && !previewLandingOnAdminApp) {
+      return (
+        <div className="min-h-screen flex flex-col">
+          <DesktopTitleBar />
+          <Login
+            adminOnly={true}
+            onPreviewLanding={() => setPreviewLandingOnAdminApp(true)}
+          />
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen flex flex-col">
         <DesktopTitleBar />
+        {isAndroidAdminApp && previewLandingOnAdminApp && (
+          <div className="bg-black text-white px-4 py-2.5 flex items-center justify-between text-xs font-bold border-b border-neutral-700 sticky top-0 z-50">
+            <div className="flex items-center gap-2">
+              <span>🛡️</span>
+              <span>Xem thử Landing Page (Ứng dụng Admin Android)</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPreviewLandingOnAdminApp(false)}
+              className="px-3 py-1.5 bg-white text-black rounded-lg text-xs font-heading font-extrabold uppercase tracking-wider cursor-pointer"
+            >
+              ← Đăng nhập Admin
+            </button>
+          </div>
+        )}
         <GlobalAnnouncementBanner />
         <LandingPage
-          onGoToPortal={() => {}}
+          onGoToPortal={() => {
+            if (isAndroidAdminApp) setPreviewLandingOnAdminApp(false);
+          }}
           onNavigateToPlacementTest={navigateToPlacementTest}
         />
+      </div>
+    );
+  }
+
+  // Dedicated Android Admin App Role Guard: Block non-staff (student) accounts
+  if (isAndroidAdminApp && !isStaff) {
+    return (
+      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6 text-center">
+        <div className="max-w-md w-full bg-white text-black rounded-2xl p-6 border-2 border-black shadow-2xl">
+          <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-black text-white flex items-center justify-center text-2xl font-black">
+            🛡️
+          </div>
+          <h2 className="text-lg font-heading font-black uppercase tracking-wider mb-2">
+            Ứng Dụng Dành Riêng Cho Admin
+          </h2>
+          <p className="text-xs text-neutral-600 mb-4 leading-relaxed">
+            Tài khoản hiện tại (<strong>{currentUser.email}</strong>) là tài khoản <strong>Học viên</strong>. Ứng dụng Android này chỉ dành riêng cho Ban Quản Trị, Tư vấn viên và Giảng viên của TOEIC Mr. Nam.
+          </p>
+          <button
+            type="button"
+            onClick={() => logout()}
+            className="w-full py-3 px-4 bg-black text-white rounded-xl text-xs font-heading font-extrabold uppercase tracking-wider hover:bg-neutral-800 transition cursor-pointer"
+          >
+            Đăng xuất & Đổi tài khoản Admin
+          </button>
+        </div>
       </div>
     );
   }
