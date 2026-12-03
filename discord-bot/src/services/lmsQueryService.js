@@ -162,7 +162,7 @@ export const getTodayClasses = async () => {
 /**
  * Check for high absenteeism (students with >= 2 unexcused absences recently)
  */
-export const checkAbsentAlerts = async () => {
+export const checkAbsentAlerts = async (minCount = 2) => {
   const sessions = await fetchCollectionDocs("attendance_sessions", {
     orderByField: "date",
     orderDirection: "desc",
@@ -191,7 +191,7 @@ export const checkAbsentAlerts = async () => {
     }
   });
 
-  return Object.values(absenceCounts).filter((a) => a.count >= 2);
+  return Object.values(absenceCounts).filter((a) => a.count >= Math.max(1, Number(minCount) || 2));
 };
 
 /**

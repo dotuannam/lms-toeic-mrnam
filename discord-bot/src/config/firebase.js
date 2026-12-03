@@ -191,10 +191,45 @@ export const listenCollection = (collectionName, onAddedCallback, options = {}) 
   }
 };
 
+/**
+ * Unified Helper for Realtime Single Document Listener (e.g. system_settings/discord_bot_config)
+ */
+export const listenDoc = (collectionName, docId, onChangeCallback) => {
+  if (isUsingAdmin) {
+    return db
+      .collection(collectionName)
+      .doc(docId)
+      .onSnapshot(
+        (snap) => {
+          if (snap.exists) {
+            onChangeCallback({ id: snap.id, ...snap.data() });
+          }
+        },
+        (err) => {
+          console.error(`[DocListener Error] ${collectionName}/${docId}:`, err);
+        }
+      );
+  } else {
+    const docRef = doc(db, collectionName, docId);
+    return onSnapshot(
+      docRef,
+      (snap) => {
+        if (snap.exists()) {
+          onChangeCallback({ id: snap.id, ...snap.data() });
+        }
+      },
+      (err) => {
+        console.error(`[DocListener Error] ${collectionName}/${docId}:`, err);
+      }
+    );
+  }
+};
+
 export { db, auth, isUsingAdmin };
 export default {
   initFirebase,
   fetchCollectionDocs,
   fetchDocById,
   listenCollection,
+  listenDoc,
 };

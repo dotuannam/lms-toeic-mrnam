@@ -1,22 +1,49 @@
 import config from "../config/env.js";
+import { getLiveBotConfig } from "../services/botConfigSync.js";
 
 /**
  * Dispatch message payload to both the targeted channel AND the Admin's Direct Message (DM).
- * When options.urgent === true, prepends an @mention of the Admin in the channel message
- * so Discord triggers an immediate push notification on mobile & desktop!
+ * Dynamically respects live Admin Dashboard customizations (enabled, DM toggle, @mention toggle, custom footer & ping text).
  */
 export const notifyAdminAndChannel = async (client, channelId, payload, options = {}) => {
-  const { urgent = false, pingText = "Có thông báo học viên mới ngay lúc này!" } = options;
-  const adminId = config.discord.adminUserId || client.guilds.cache.first()?.ownerId;
+  const liveCfg = getLiveBotConfig();
+  const {
+    urgent = false,
+    pingText = "",
+    bypassMasterSwitch = false,
+    dmOnly = false,
+  } = options;
 
-  // 1. Send to channel (with @mention when urgent)
-  if (channelId) {
+  if (!bypassMasterSwitch && liveCfg.enabled === false) {
+    return;
+  }
+
+  // Apply custom embed footer if configured in Admin Dashboard
+  const customFooter = liveCfg.branding?.footerText?.trim();
+  if (customFooter && Array.isArray(payload.embeds)) {
+    payload.embeds.forEach((emb) => {
+      if (typeof emb.setFooter === "function") {
+        emb.setFooter({ text: customFooter });
+      }
+    });
+  }
+
+  const effectivePingText = pingText || liveCfg.customPingPrefix || "Có thông báo mới từ hệ thống LMS!";
+  const adminId =
+    liveCfg.adminUserId?.trim() ||
+    config.discord.adminUserId ||
+    client.guilds.cache.first()?.ownerId;
+
+  const shouldMention = urgent && liveCfg.enableUrgentMention !== false;
+
+  // 1. Send to channel (unless dmOnly)
+  if (!dmOnly && channelId) {
     try {
       const channel = await client.channels.fetch(channelId).catch(() => null);
       if (channel && channel.isTextBased()) {
         const channelPayload =
-          urgent && adminId && !payload.content
-            ? { ...payload, content: `🔔 <@${adminId}> ${pingText}` }
+          shouldMention && adminId && !payload.content
+            ? { ...payload, content: `🔔 <@${adminId}> ${effectivePingText}` }
             : payload;
         await channel.send(channelPayload);
       }
@@ -25,19 +52,18 @@ export const notifyAdminAndChannel = async (client, channelId, payload, options 
     }
   }
 
-  // 2. Automatically send to Admin's Direct Message (DM)
-  if (adminId) {
+  // 2. Automatically send to Admin's Direct Message (DM) if enabled (or dmOnly)
+  if (adminId && (dmOnly || liveCfg.enableDirectMessage !== false)) {
     try {
       const adminUser = await client.users.fetch(adminId).catch(() => null);
       if (adminUser) {
         const dmPayload =
           urgent && !payload.content
-            ? { ...payload, content: `🔔 **THÔNG BÁO TỨC THÌ:** ${pingText}` }
+            ? { ...payload, content: `🔔 **THÔNG BÁO TỨC THÌ:** ${effectivePingText}` }
             : payload;
         await adminUser.send(dmPayload);
       }
     } catch (e) {
-      // Direct messages might be blocked if user turned off DMs in server settings
       console.warn("[Notifier] Admin DM warning:", e.message);
     }
   }

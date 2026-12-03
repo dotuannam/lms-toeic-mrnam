@@ -5,15 +5,15 @@ import {
   buildPlacementTestEmbed,
 } from "../utils/embedBuilder.js";
 import { notifyAdminAndChannel } from "../utils/notifier.js";
+import { getLiveBotConfig, isEventEnabled } from "../services/botConfigSync.js";
 import config from "../config/env.js";
 
-// Shared short-lived deduplication cache (prevents double alerts when both direct collection & activity_logs fire)
+// Shared short-lived deduplication cache
 const recentDispatchedFingerprints = new Map();
 
 export const isDuplicateAlert = (fingerprint, ttlMs = 45000) => {
   if (!fingerprint) return false;
   const now = Date.now();
-  // Cleanup expired entries
   for (const [key, exp] of recentDispatchedFingerprints.entries()) {
     if (exp <= now) recentDispatchedFingerprints.delete(key);
   }
@@ -24,23 +24,26 @@ export const isDuplicateAlert = (fingerprint, ttlMs = 45000) => {
   return false;
 };
 
-/**
- * Real-time listeners for:
- *  1. consultation_bookings (Student submits 1-1 Consultation Booking Form)
- *  2. contact_messages (Student submits Contact / Inquiry message)
- *  3. placement_test_submissions (Student completes 17-question Placement Test)
- */
-export const startLeadAndPlacementListener = (client) => {
-  const alertChannelId = config.discord.channels.alerts || config.discord.channels.auditLog;
+const getAlertChannelId = () => {
+  const liveCfg = getLiveBotConfig();
+  return (
+    liveCfg.channels?.alerts ||
+    config.discord.channels.alerts ||
+    liveCfg.channels?.auditLog ||
+    config.discord.channels.auditLog
+  );
+};
 
+export const startLeadAndPlacementListener = (client) => {
   console.log(
-    `🎧 [Lead&PlacementListener] Watching consultation_bookings, contact_messages & placement_test_submissions (Channel: ${alertChannelId || "auto"} + Admin DM)...`
+    `🎧 [Lead&PlacementListener] Watching consultation_bookings, contact_messages & placement_test_submissions...`
   );
 
   // 1. Consultation Bookings Listener
   const unsubBookings = listenCollection(
     "consultation_bookings",
     async (booking) => {
+      if (!isEventEnabled("notifyConsultationBooking")) return;
       try {
         const fp = `booking:${(booking.phone || "").trim()}:${(booking.program || "").trim()}`;
         if (isDuplicateAlert(fp)) return;
@@ -48,7 +51,7 @@ export const startLeadAndPlacementListener = (client) => {
         const embed = buildConsultationBookingEmbed(booking);
         await notifyAdminAndChannel(
           client,
-          alertChannelId,
+          getAlertChannelId(),
           { embeds: [embed] },
           {
             urgent: true,
@@ -66,6 +69,7 @@ export const startLeadAndPlacementListener = (client) => {
   const unsubContacts = listenCollection(
     "contact_messages",
     async (msg) => {
+      if (!isEventEnabled("notifyContactMessage")) return;
       try {
         const fp = `contact:${(msg.email || "").trim()}:${(msg.name || "").trim()}`;
         if (isDuplicateAlert(fp)) return;
@@ -73,7 +77,7 @@ export const startLeadAndPlacementListener = (client) => {
         const embed = buildContactMessageEmbed(msg);
         await notifyAdminAndChannel(
           client,
-          alertChannelId,
+          getAlertChannelId(),
           { embeds: [embed] },
           {
             urgent: true,
@@ -91,6 +95,7 @@ export const startLeadAndPlacementListener = (client) => {
   const unsubPlacement = listenCollection(
     "placement_test_submissions",
     async (submission) => {
+      if (!isEventEnabled("notifyPlacementSubmit")) return;
       try {
         const fp = `placement_submit:${(submission.phone || "").trim()}:${submission.score ?? ""}`;
         if (isDuplicateAlert(fp)) return;
@@ -98,7 +103,7 @@ export const startLeadAndPlacementListener = (client) => {
         const embed = buildPlacementTestEmbed(submission);
         await notifyAdminAndChannel(
           client,
-          alertChannelId,
+          getAlertChannelId(),
           { embeds: [embed] },
           {
             urgent: true,

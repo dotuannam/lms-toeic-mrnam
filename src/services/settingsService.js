@@ -800,3 +800,132 @@ export const saveLandingPageContent = async (contentData) => {
   }
   return updated;
 };
+
+// =========================================================================
+// 8. CẤU HÌNH TÙY BIẾN DISCORD BOT (SYNC REALTIME QUA FIRESTORE - KHÔNG LƯU TOKEN)
+// =========================================================================
+const DISCORD_BOT_CONFIG_DOC_ID = "discord_bot_config";
+const LOCAL_DISCORD_BOT_CONFIG_KEY = "lms_discord_bot_config_v1";
+
+export const DEFAULT_DISCORD_BOT_CONFIG = {
+  enabled: true,
+  botServerUrl: "https://toeic-lms-discord-bot.onrender.com",
+  adminUserId: "446252613160271882",
+  enableDirectMessage: true,
+  enableUrgentMention: true,
+  customPingPrefix: "Có thông báo học viên mới ngay lúc này!",
+  channels: {
+    alerts: "1565931340669657209",
+    auditLog: "1565931335808188459",
+    dailyReports: "1565931338228437155",
+  },
+  presence: {
+    status: "online", // "online" | "idle" | "dnd"
+    activityType: "Watching", // "Watching" | "Playing" | "Listening" | "Competing"
+    activityText: "LMS TOEIC MR.NAM • /logs, /student",
+  },
+  branding: {
+    footerText: "TOEIC MR.NAM LMS • Quản Trị Thời Gian Thực",
+  },
+  toggles: {
+    notifyConsultationClick: true,
+    notifyConsultationBooking: true,
+    notifyContactMessage: true,
+    notifyPlacementOpen: true,
+    notifyPlacementStart: true,
+    notifyPlacementSubmit: true,
+    notifyPaymentIncome: true,
+    notifySystemAuditLogs: true,
+  },
+  schedules: {
+    enableMorningBriefing: true,
+    morningTime: "07:30",
+    enableEveningBriefing: true,
+    eveningTime: "22:00",
+    enableAbsentAlertCheck: true,
+    absentCheckIntervalHours: 3,
+    absentThreshold: 2,
+  },
+};
+
+const mergeDiscordBotConfig = (raw = {}) => ({
+  ...DEFAULT_DISCORD_BOT_CONFIG,
+  ...raw,
+  channels: {
+    ...DEFAULT_DISCORD_BOT_CONFIG.channels,
+    ...(raw?.channels || {}),
+  },
+  presence: {
+    ...DEFAULT_DISCORD_BOT_CONFIG.presence,
+    ...(raw?.presence || {}),
+  },
+  branding: {
+    ...DEFAULT_DISCORD_BOT_CONFIG.branding,
+    ...(raw?.branding || {}),
+  },
+  toggles: {
+    ...DEFAULT_DISCORD_BOT_CONFIG.toggles,
+    ...(raw?.toggles || {}),
+  },
+  schedules: {
+    ...DEFAULT_DISCORD_BOT_CONFIG.schedules,
+    ...(raw?.schedules || {}),
+  },
+});
+
+export const getLocalDiscordBotConfig = () => {
+  try {
+    const saved = localStorage.getItem(LOCAL_DISCORD_BOT_CONFIG_KEY);
+    if (saved) return mergeDiscordBotConfig(JSON.parse(saved));
+  } catch (e) {
+    console.warn("Could not read discord bot config from localStorage:", e);
+  }
+  return DEFAULT_DISCORD_BOT_CONFIG;
+};
+
+export const setLocalDiscordBotConfig = (cfg) => {
+  try {
+    localStorage.setItem(LOCAL_DISCORD_BOT_CONFIG_KEY, JSON.stringify(cfg));
+  } catch (e) {
+    console.warn("Could not write discord bot config to localStorage:", e);
+  }
+};
+
+export const subscribeDiscordBotConfig = (callback) => {
+  const docRef = doc(db, SETTINGS_COLLECTION, DISCORD_BOT_CONFIG_DOC_ID);
+  callback(getLocalDiscordBotConfig());
+
+  return onSnapshot(
+    docRef,
+    (snap) => {
+      if (snap.exists()) {
+        const merged = mergeDiscordBotConfig(snap.data());
+        setLocalDiscordBotConfig(merged);
+        callback(merged);
+      } else {
+        callback(getLocalDiscordBotConfig());
+      }
+    },
+    (err) => {
+      console.warn("Discord bot config subscription warning, fallback to cache:", err);
+      callback(getLocalDiscordBotConfig());
+    }
+  );
+};
+
+export const saveDiscordBotConfig = async (configData) => {
+  const updated = {
+    ...mergeDiscordBotConfig(configData),
+    updatedAt: new Date().toISOString(),
+  };
+  setLocalDiscordBotConfig(updated);
+
+  try {
+    const docRef = doc(db, SETTINGS_COLLECTION, DISCORD_BOT_CONFIG_DOC_ID);
+    await setDoc(docRef, { ...updated, updatedAt: serverTimestamp() }, { merge: true });
+  } catch (err) {
+    console.warn("Firestore sync warning for Discord bot config:", err);
+    throw err;
+  }
+  return updated;
+};

@@ -7,6 +7,7 @@ import {
   subscribeAnnouncementConfig,
   subscribeClassroomRules,
   subscribeLandingPageContent,
+  subscribeDiscordBotConfig,
   saveCenterConfig,
   saveBankingConfig,
   saveTeachingShifts,
@@ -14,6 +15,7 @@ import {
   saveAnnouncementConfig,
   saveClassroomRules,
   saveLandingPageContent,
+  saveDiscordBotConfig,
   DEFAULT_CENTER_CONFIG,
   DEFAULT_BANKING_CONFIG,
   DEFAULT_SHIFTS,
@@ -21,6 +23,7 @@ import {
   DEFAULT_ANNOUNCEMENT_CONFIG,
   DEFAULT_CLASSROOM_RULES,
   DEFAULT_LANDING_PAGE_CONTENT,
+  DEFAULT_DISCORD_BOT_CONFIG,
   buildDynamicVietQrUrl,
 } from "../services/settingsService";
 
@@ -42,6 +45,7 @@ export const SettingsProvider = ({ children }) => {
   const [announcementConfig, setAnnouncementConfig] = useState(DEFAULT_ANNOUNCEMENT_CONFIG);
   const [classroomRules, setClassroomRules] = useState(DEFAULT_CLASSROOM_RULES);
   const [landingPageContent, setLandingPageContent] = useState(DEFAULT_LANDING_PAGE_CONTENT);
+  const [discordBotConfig, setDiscordBotConfig] = useState(DEFAULT_DISCORD_BOT_CONFIG);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -80,6 +84,11 @@ export const SettingsProvider = ({ children }) => {
       if (content) setLandingPageContent(content);
     });
 
+    // 8. Subscribe Discord Bot Customization Config
+    const unsubDiscordBot = subscribeDiscordBotConfig((botCfg) => {
+      if (botCfg) setDiscordBotConfig(botCfg);
+    });
+
     setLoading(false);
 
     return () => {
@@ -90,6 +99,7 @@ export const SettingsProvider = ({ children }) => {
       unsubAnnouncement();
       unsubRules();
       unsubLanding();
+      unsubDiscordBot();
     };
   }, []);
 
@@ -135,6 +145,12 @@ export const SettingsProvider = ({ children }) => {
     return updated;
   };
 
+  const updateDiscordBot = async (data) => {
+    const updated = await saveDiscordBotConfig(data);
+    setDiscordBotConfig(updated);
+    return updated;
+  };
+
   const buildQrUrl = ({ amount = 0, transferDescription = "" }) => {
     return buildDynamicVietQrUrl({
       amount,
@@ -153,6 +169,7 @@ export const SettingsProvider = ({ children }) => {
         announcementConfig,
         classroomRules,
         landingPageContent,
+        discordBotConfig,
         updateCenterConfig: updateCenter,
         updateBankingConfig: updateBanking,
         updateTeachingShifts: updateShifts,
@@ -160,6 +177,7 @@ export const SettingsProvider = ({ children }) => {
         updateAnnouncementConfig: updateAnnouncement,
         updateClassroomRules: updateRules,
         updateLandingPageContent: updateLanding,
+        updateDiscordBotConfig: updateDiscordBot,
         buildQrUrl,
         loading,
       }}

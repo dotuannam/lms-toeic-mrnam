@@ -17,6 +17,7 @@ import { StaffManagementPage } from "./pages/admin/StaffManagementPage";
 import { LearningResourcesPage } from "./pages/admin/LearningResourcesPage";
 import { VocabGamesAdminPage } from "./pages/admin/VocabGamesAdminPage";
 import { FeedbackAdminPage } from "./pages/admin/FeedbackAdminPage";
+import { DiscordBotAdminPage } from "./pages/admin/DiscordBotAdminPage";
 import { StudentDashboard } from "./pages/student/StudentDashboard";
 import { LandingPage } from "./components/landing/LandingPage";
 import { PlacementTestPage } from "./pages/placement/PlacementTestPage";
@@ -281,6 +282,7 @@ const AppContent = () => {
           {/* Tạm ẩn Kho học liệu mô phỏng cho đến khi hoàn thiện tài liệu chính thức */}
           {/* adminTab === "resources" && <LearningResourcesPage /> */}
           {adminTab === "vocab-games" && <VocabGamesAdminPage />}
+          {adminTab === "discord-bot" && <DiscordBotAdminPage />}
           {adminTab === "staff" && <StaffManagementPage />}
           {(adminTab === "website-admin" || adminTab === "email-templates") && (
             <WebsiteAdminPage

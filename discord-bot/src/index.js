@@ -13,7 +13,8 @@ import { getCommandsCollection, getCommandsJSON } from "./commands/index.js";
 import { startAuditLogListener } from "./listeners/auditLogListener.js";
 import { startPaymentListener } from "./listeners/paymentListener.js";
 import { startLeadAndPlacementListener } from "./listeners/leadAndPlacementListener.js";
-import { initSchedulers } from "./schedulers/dailyBriefing.js";
+import { initSchedulers, reloadSchedulers } from "./schedulers/dailyBriefing.js";
+import { startBotConfigListener } from "./services/botConfigSync.js";
 import { ensureChannels } from "./utils/channelManager.js";
 
 console.log("=================================================");
@@ -91,12 +92,20 @@ const syncCommandsToGuilds = async (clientInstance) => {
 const startHealthCheckServer = (discordClient) => {
   const PORT = process.env.PORT || 10000;
   const server = http.createServer((req, res) => {
-    res.writeHead(200, { "Content-Type": "application/json" });
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+    });
+    if (req.method === "OPTIONS") {
+      res.end();
+      return;
+    }
     res.end(
       JSON.stringify(
         {
           status: "healthy",
-          version: "1.1.0-realtime-leads",
+          version: "1.2.0-customizable-dashboard",
           service: "LMS TOEIC MR.NAM Discord Bot",
           bot: discordClient.user ? discordClient.user.tag : "connecting",
           uptimeSeconds: Math.floor(process.uptime()),
@@ -156,6 +165,9 @@ client.once(Events.ClientReady, async (readyClient) => {
 
   // Initialize Schedulers / Cron jobs
   initSchedulers(readyClient);
+
+  // Start Real-time Firestore Config Sync (applies Admin Dashboard customizations instantly)
+  startBotConfigListener(readyClient, (updatedCfg) => reloadSchedulers(readyClient, updatedCfg));
 
   console.log("\n✅ [System] Tất cả các module và listener đã sẵn sàng hoạt động!\n");
 });
