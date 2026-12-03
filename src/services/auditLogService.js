@@ -40,7 +40,14 @@ export const ACTION_TYPES = {
   // Learning / Vocab
   VOCAB_PRACTICE: "VOCAB_PRACTICE",
 
+  // Lead & Consultation
+  CONSULTATION_CLICK: "CONSULTATION_CLICK",
+  CONSULTATION_BOOKING: "CONSULTATION_BOOKING",
+  CONTACT_MESSAGE: "CONTACT_MESSAGE",
+
   // Placement Test
+  PLACEMENT_TEST_OPEN: "PLACEMENT_TEST_OPEN",
+  PLACEMENT_TEST_START: "PLACEMENT_TEST_START",
   PLACEMENT_TEST_SUBMISSION: "PLACEMENT_TEST_SUBMISSION",
 
   // Generic
@@ -120,8 +127,25 @@ export const getRecentLogs = async (maxCount = 50) => {
   }
 };
 
+const recentClientEventMap = new Map();
+
+/**
+ * Throttled wrapper for public button clicks (e.g. Consultation CTA / Open Placement Test)
+ * Prevents duplicate spam if a visitor double-clicks the same button within ttlMs.
+ */
+export const logDebouncedPublicEvent = (fingerprint, logPayload, ttlMs = 45000) => {
+  const now = Date.now();
+  const prev = recentClientEventMap.get(fingerprint);
+  if (prev && now - prev < ttlMs) {
+    return Promise.resolve({ skipped: true });
+  }
+  recentClientEventMap.set(fingerprint, now);
+  return logActivity(logPayload);
+};
+
 export default {
   logActivity,
+  logDebouncedPublicEvent,
   getRecentLogs,
   ACTION_TYPES,
   ACTIVITY_LOGS_COLLECTION,

@@ -18,67 +18,276 @@ export const COLORS = {
   DARK: 0x1e293b,    // Slate dark
 };
 
+const buildZaloLink = (rawPhone) => {
+  if (!rawPhone) return null;
+  const digits = String(rawPhone).replace(/\D/g, "");
+  return digits.length >= 8 ? `https://zalo.me/${digits}` : null;
+};
+
 /**
- * Embed for TOEIC Placement Test Submission
+ * Embed for TOEIC Placement Test Submission (supports both placement_test_submissions doc & activity_logs doc)
  */
-export const buildPlacementTestEmbed = (log) => {
-  const meta = log.metadata || {};
-  const candidateName = meta.candidateName || log.targetName || "Thí sinh";
+export const buildPlacementTestEmbed = (docOrLog) => {
+  const meta = docOrLog.metadata || docOrLog;
+  const candidateName = meta.candidateName || docOrLog.targetName || "Thí sinh";
   const phone = meta.phone || "Chưa cung cấp";
+  const zaloUrl = buildZaloLink(phone);
   const email = meta.email || "Chưa cung cấp";
+  const targetGoal = meta.targetGoal || "Chưa chọn";
   const score = meta.score ?? 0;
   const total = meta.totalQuestions || 17;
   const tier = meta.tier || "Foundation";
   const course = meta.recommendedCourse || "Khóa học TOEIC Foundation";
-  const percent = Math.round((score / total) * 100);
+  const percent = meta.percentage ?? Math.round((score / total) * 100);
+  const timeSpent = meta.timeSpentSeconds != null
+    ? `${Math.floor(meta.timeSpentSeconds / 60)}p ${meta.timeSpentSeconds % 60}s`
+    : "N/A";
 
   const color = score >= 13 ? COLORS.SUCCESS : score >= 8 ? COLORS.PRIMARY : COLORS.WARNING;
 
   const embed = new EmbedBuilder()
-    .setTitle("🎯 THÍ SINH VỪA NỘP BÀI MINI PLACEMENT TEST!")
+    .setTitle("🎯 HỌC VIÊN VỪA HOÀN THÀNH KIỂM TRA ĐẦU VÀO!")
     .setColor(color)
     .setDescription(
-      `Thí sinh **${candidateName}** vừa hoàn thành bài kiểm tra TOEIC Mini Placement Test ${total} câu trên Landing Page!\n` +
-      `⏱️ Điểm số: **${score}/${total}** (${percent}%) • Xếp lớp: **${tier}**`
+      `Thí sinh **${candidateName}** vừa nộp bài **TOEIC Mini Placement Test (${total} câu)**!\n` +
+      `🏆 Điểm số: **${score}/${total}** (${percent}%) • Xếp lớp: **${tier}** • Thời gian làm: **${timeSpent}**`
+    )
+    .addFields(
+      {
+        name: "👤 Thông tin liên hệ",
+        value: truncate(
+          `• **Họ tên:** ${candidateName}\n` +
+          `• **SĐT / Zalo:** \`${phone}\`${zaloUrl ? ` ([Mở Zalo](${zaloUrl}))` : ""}\n` +
+          `• **Email:** \`${email}\`\n` +
+          `• **Mục tiêu:** ${targetGoal}`,
+          1000
+        ),
+        inline: true,
+      },
+      {
+        name: "📊 Đánh giá & Xếp lớp",
+        value: truncate(
+          `• **Kết quả:** **${score}/${total}** câu đúng (${percent}%)\n` +
+          `• **Trình độ:** ${tier}\n` +
+          `• **Khóa đề xuất:** ${course}`,
+          1000
+        ),
+        inline: true,
+      }
+    )
+    .setTimestamp(
+      docOrLog.submittedAt?.toDate
+        ? docOrLog.submittedAt.toDate()
+        : docOrLog.createdAt?.toDate
+        ? docOrLog.createdAt.toDate()
+        : new Date(docOrLog.timestamp || Date.now())
+    )
+    .setFooter({
+      text: "TOEIC MR.NAM Placement Monitor • LMS Realtime",
+    });
+
+  const results = Array.isArray(meta.results) ? meta.results : [];
+  if (results.length > 0) {
+    const formatLine = (r) => {
+      const icon = r.isCorrect ? "✅" : "❌";
+      const userAns = truncate(r.userChoice || "Trống", 24);
+      const corrAns = truncate((r.correctChoice || "").split("(")[0].trim(), 24);
+      const ansText = r.isCorrect
+        ? `\`${userAns}\``
+        : `\`${userAns}\` → ĐA: \`${corrAns}\``;
+      return `${icon} **C${r.qNum}**: ${ansText}`;
+    };
+
+    const listeningItems = results.filter((r) => r.section === "listening" || Number(r.qNum) <= 10);
+    const readingItems = results.filter((r) => r.section !== "listening" && Number(r.qNum) > 10);
+
+    if (listeningItems.length > 0) {
+      const lCorrect = listeningItems.filter((r) => r.isCorrect).length;
+      embed.addFields({
+        name: `🎧 Nghe Part 3 Cloze (${lCorrect}/${listeningItems.length} đúng)`,
+        value: truncate(listeningItems.map(formatLine).join("\n"), 980),
+        inline: false,
+      });
+    }
+
+    if (readingItems.length > 0) {
+      const rCorrect = readingItems.filter((r) => r.isCorrect).length;
+      embed.addFields({
+        name: `📖 Đọc Part 5–7 (${rCorrect}/${readingItems.length} đúng)`,
+        value: truncate(readingItems.map(formatLine).join("\n"), 980),
+        inline: false,
+      });
+    }
+  }
+
+  return embed;
+};
+
+/**
+ * Embed when a student clicks to OPEN or START the Placement Test
+ */
+export const buildPlacementStartEmbed = (log) => {
+  const meta = log.metadata || {};
+  const isStart = log.action === "PLACEMENT_TEST_START";
+  const candidateName = meta.candidateName || log.targetName || "Khách truy cập";
+  const phone = meta.phone || "Đang nhập thông tin...";
+  const zaloUrl = buildZaloLink(meta.phone);
+  const email = meta.email || "Chưa nhập";
+  const targetGoal = meta.targetGoal || "Đang chọn mục tiêu";
+
+  return new EmbedBuilder()
+    .setTitle(
+      isStart
+        ? "▶️ HỌC VIÊN VỪA BẮT ĐẦU LÀM BÀI KIỂM TRA ĐẦU VÀO!"
+        : "👀 CÓ HỌC VIÊN VỪA BẤM MỞ TRANG KIỂM TRA ĐẦU VÀO"
+    )
+    .setColor(isStart ? COLORS.CYAN : COLORS.PRIMARY)
+    .setDescription(
+      isStart
+        ? `Thí sinh **${candidateName}** vừa điền thông tin và bấm bắt đầu làm đề **TOEIC Placement Test (10 phút - 17 câu)**!`
+        : `Một học viên vừa bấm nút **Kiểm Tra Đầu Vào** trên Landing Page (${meta.triggerSource || "Trang chủ"}).`
     )
     .addFields(
       {
         name: "👤 Thông tin thí sinh",
-        value: `• **Họ và tên:** ${candidateName}\n• **Số điện thoại:** \`${phone}\`\n• **Email:** \`${email}\``,
+        value: truncate(
+          `• **Họ tên:** ${candidateName}\n` +
+          `• **SĐT / Zalo:** \`${phone}\`${zaloUrl ? ` ([Mở Zalo](${zaloUrl}))` : ""}\n` +
+          `• **Email:** \`${email}\``,
+          1000
+        ),
         inline: true,
       },
       {
-        name: "📊 Đánh giá năng lực",
-        value: `• **Kết quả:** ${score}/${total} câu đúng (${percent}%)\n• **Cấp độ:** ${tier}\n• **Khóa đề xuất:** ${course}`,
+        name: "🎯 Mục tiêu đăng ký",
+        value: truncate(`• **Mục tiêu:** ${targetGoal}\n• **Nguồn:** \`${meta.triggerSource || "Placement Test"}\``, 1000),
         inline: true,
       }
     )
     .setTimestamp(
       log.createdAt?.toDate ? log.createdAt.toDate() : new Date(log.timestamp || Date.now())
     )
-    .setFooter({
-      text: "TOEIC MR.NAM Placement Monitor • LMS Realtime",
-    });
+    .setFooter({ text: "TOEIC MR.NAM Live Placement Tracker" });
+};
 
-  const results = meta.results || [];
-  if (results.length > 0) {
-    const lines = results
-      .map((r) => {
-        const icon = r.isCorrect ? "✅" : "❌";
-        const answerInfo = r.isCorrect
-          ? `[${r.userChoice}] (Đúng)`
-          : `[${r.userChoice || "Trống"}] (Sai - ĐA: ${r.correctChoice})`;
-        return `${icon} **Câu ${r.qNum}** (${r.part.split(":")[0]}): ${answerInfo}`;
-      })
-      .join("\n");
+/**
+ * Embed when a student submits the 1-1 Consultation Booking Form (consultation_bookings)
+ */
+export const buildConsultationBookingEmbed = (booking) => {
+  const name = booking.name || "Học viên";
+  const phone = booking.phone || "Chưa cung cấp";
+  const zaloUrl = buildZaloLink(phone);
+  const email = booking.email || "Chưa cung cấp";
+  const program = booking.program || "Tư vấn lộ trình TOEIC";
+  const notes = booking.notes || "Không có ghi chú thêm";
 
+  const embed = new EmbedBuilder()
+    .setTitle("📞 HỌC VIÊN VỪA ĐĂNG KÝ CẦN TƯ VẤN LỘ TRÌNH 1-1!")
+    .setColor(COLORS.SUCCESS)
+    .setDescription(
+      `Học viên **${name}** vừa gửi yêu cầu tư vấn khóa học trực tiếp qua Zalo trên Landing Page!`
+    )
+    .addFields(
+      {
+        name: "👤 Thông tin học viên",
+        value: truncate(
+          `• **Họ và tên:** **${name}**\n` +
+          `• **SĐT / Zalo:** \`${phone}\`${zaloUrl ? ` 👉 **[Nhắn Zalo ngay](${zaloUrl})**` : ""}\n` +
+          `• **Email:** \`${email}\``,
+          1000
+        ),
+        inline: false,
+      },
+      {
+        name: "🎓 Khóa học & Ưu đãi quan tâm",
+        value: truncate(`**${program}**`, 1000),
+        inline: false,
+      },
+      {
+        name: "📝 Ghi chú / Mức học phí đã chọn",
+        value: truncate(notes, 1000),
+        inline: false,
+      }
+    )
+    .setTimestamp(
+      booking.createdAt?.toDate ? booking.createdAt.toDate() : new Date()
+    )
+    .setFooter({ text: "TOEIC MR.NAM Consultation Alert • LMS Realtime" });
+
+  if (booking.quizScore !== null && booking.quizScore !== undefined) {
     embed.addFields({
-      name: `📖 Chi tiết bài làm: Reading (${results.length} câu)`,
-      value: lines,
+      name: "📊 Kết quả Mini Test đính kèm",
+      value: `**${booking.quizScore}/${booking.quizMaxScore || 17}** câu đúng • Trình độ ước tính: **${booking.quizLevel || "N/A"}**`,
+      inline: false,
     });
   }
 
   return embed;
+};
+
+/**
+ * Embed when a student clicks any "Cần tư vấn / Đăng ký gói học" CTA button on Landing Page
+ */
+export const buildConsultationClickEmbed = (log) => {
+  const meta = log.metadata || {};
+  const visitorName = meta.studentName || log.targetName || "Khách truy cập trên web";
+  const phone = meta.phone || "Đang điền form tư vấn...";
+  const zaloUrl = buildZaloLink(meta.phone);
+  const program = meta.program || "Tư vấn lộ trình học TOEIC";
+  const selectionSummary = meta.selectionSummary || "Chưa chọn ưu đãi cụ thể";
+  const buttonLabel = meta.buttonLabel || "Nút Cần tư vấn";
+
+  return new EmbedBuilder()
+    .setTitle("💬 CÓ HỌC VIÊN VỪA BẤM NÚT CẦN TƯ VẤN TRÊN WEB!")
+    .setColor(COLORS.WARNING)
+    .setDescription(
+      `**${visitorName}** vừa bấm nút **${buttonLabel}** trên Landing Page và đang mở form đăng ký tư vấn!`
+    )
+    .addFields(
+      {
+        name: "🎯 Gói học / Mục bấm chọn",
+        value: truncate(`• **Khóa quan tâm:** ${program}\n• **Chi tiết ưu đãi:** ${selectionSummary}`, 1000),
+        inline: false,
+      },
+      {
+        name: "👤 Thông tin nhận diện (nếu đã có)",
+        value: truncate(
+          `• **Tên:** ${visitorName}\n` +
+          `• **SĐT / Zalo:** \`${phone}\`${zaloUrl ? ` ([Mở Zalo](${zaloUrl}))` : ""}` +
+          (meta.email ? `\n• **Email:** \`${meta.email}\`` : ""),
+          1000
+        ),
+        inline: false,
+      }
+    )
+    .setTimestamp(
+      log.createdAt?.toDate ? log.createdAt.toDate() : new Date(log.timestamp || Date.now())
+    )
+    .setFooter({ text: "TOEIC MR.NAM Live Lead Radar" });
+};
+
+/**
+ * Embed for Direct Contact Message (contact_messages)
+ */
+export const buildContactMessageEmbed = (msg) => {
+  return new EmbedBuilder()
+    .setTitle("✉️ TIN NHẮN LIÊN HỆ / CẦN TƯ VẤN MỚI TỪ WEBSITE!")
+    .setColor(COLORS.PRIMARY)
+    .setDescription(`Học viên **${msg.name || "Khách"}** vừa gửi lời nhắn trực tiếp cho Mr. Nam:`)
+    .addFields(
+      {
+        name: "👤 Người gửi",
+        value: truncate(`• **Họ tên:** ${msg.name || "N/A"}\n• **Email:** \`${msg.email || "N/A"}\``, 1000),
+        inline: false,
+      },
+      {
+        name: "💬 Nội dung lời nhắn",
+        value: truncate(msg.message || "(Trống)", 1000),
+        inline: false,
+      }
+    )
+    .setTimestamp(msg.createdAt?.toDate ? msg.createdAt.toDate() : new Date())
+    .setFooter({ text: "TOEIC MR.NAM Contact Inbox • LMS Realtime" });
 };
 
 /**
@@ -87,6 +296,12 @@ export const buildPlacementTestEmbed = (log) => {
 export const buildAuditLogEmbed = (log) => {
   if (log.action === "PLACEMENT_TEST_SUBMISSION") {
     return buildPlacementTestEmbed(log);
+  }
+  if (log.action === "PLACEMENT_TEST_START" || log.action === "PLACEMENT_TEST_OPEN") {
+    return buildPlacementStartEmbed(log);
+  }
+  if (log.action === "CONSULTATION_CLICK") {
+    return buildConsultationClickEmbed(log);
   }
 
   const actionLabel = translateAction(log.action);

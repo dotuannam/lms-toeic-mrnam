@@ -87,6 +87,11 @@ export const translateAction = (action) => {
     PAYMENT_RECORD: "💰 Thu học phí",
     LEDGER_ADD: "📒 Ghi sổ Thu/Chi",
     VOCAB_PRACTICE: "📚 Luyện tập từ vựng",
+    CONSULTATION_CLICK: "💬 Học viên bấm Cần tư vấn",
+    CONSULTATION_BOOKING: "📞 Đăng ký Tư vấn Lộ trình 1-1",
+    CONTACT_MESSAGE: "✉️ Tin nhắn Liên hệ mới",
+    PLACEMENT_TEST_OPEN: "👀 Mở trang Kiểm tra đầu vào",
+    PLACEMENT_TEST_START: "▶️ Bắt đầu làm Kiểm tra đầu vào",
     PLACEMENT_TEST_SUBMISSION: "🎯 Nộp bài Mini Placement Test",
     GENERIC_ACTION: "⚙️ Thao tác hệ thống",
   };

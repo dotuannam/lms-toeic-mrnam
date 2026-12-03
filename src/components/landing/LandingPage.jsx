@@ -14,6 +14,7 @@ import {
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../../config/firebase";
 import { sendEmailNotification } from "../../services/api";
+import { logActivity, logDebouncedPublicEvent, ACTION_TYPES } from "../../services/auditLogService";
 import { PrivacyPolicyModal } from "../common/PrivacyPolicyModal";
 import {
   TuitionConsultationSection,
@@ -270,8 +271,61 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTabCareer, setActiveTabCareer] = useState(0);
 
+  // Helper: Instantly notify Discord Bot when visitor clicks a Consultation / Placement Test CTA
+  const notifyConsultationClick = (buttonLabel, programName = "", selectionSummary = "") => {
+    const knownName =
+      bookingData.name?.trim() ||
+      quizResult?.candidateName ||
+      currentUser?.displayName ||
+      "Khách truy cập trên web";
+    const knownPhone = bookingData.phone?.trim() || quizResult?.phone || "";
+    const knownEmail = bookingData.email?.trim() || quizResult?.email || currentUser?.email || "";
+
+    logDebouncedPublicEvent(
+      `consult_click:${buttonLabel}:${programName}`,
+      {
+        action: ACTION_TYPES.CONSULTATION_CLICK,
+        resource: "consultation",
+        targetName: knownName,
+        details: `${knownName} vừa bấm "${buttonLabel}" trên Landing Page (${programName || "Tư vấn 1-1"}).`,
+        metadata: {
+          studentName: knownName,
+          phone: knownPhone,
+          email: knownEmail,
+          buttonLabel,
+          program: programName || bookingData.program || "Tư vấn lộ trình TOEIC",
+          selectionSummary: selectionSummary || "Đang mở form tư vấn 1-1",
+        },
+      },
+      45000
+    );
+  };
+
   // Navigate to Placement Test (handles both standalone and GitHub Pages subpath)
   const handleOpenPlacementTest = () => {
+    const knownName =
+      bookingData.name?.trim() ||
+      quizResult?.candidateName ||
+      currentUser?.displayName ||
+      "Khách truy cập trên web";
+    const knownPhone = bookingData.phone?.trim() || quizResult?.phone || "";
+
+    logDebouncedPublicEvent(
+      "open_placement_test_page",
+      {
+        action: ACTION_TYPES.PLACEMENT_TEST_OPEN,
+        resource: "placement_test",
+        targetName: knownName,
+        details: `${knownName} vừa bấm mở trang Kiểm tra đầu vào TOEIC trên Landing Page.`,
+        metadata: {
+          candidateName: knownName,
+          phone: knownPhone,
+          triggerSource: "Landing Page CTA",
+        },
+      },
+      60000
+    );
+
     if (onNavigateToPlacementTest) {
       onNavigateToPlacementTest();
     } else {
@@ -515,8 +569,21 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
         createdAt: serverTimestamp(),
         source: "landing_page",
       };
-      // 1. Lưu bản ghi vào Firestore Database
+      // 1. Lưu bản ghi vào Firestore Database (đồng thời bắn tín hiệu dự phòng cho Discord Bot)
       await addDoc(collection(db, "consultation_bookings"), payload);
+      logActivity({
+        action: ACTION_TYPES.CONSULTATION_BOOKING,
+        resource: "consultation",
+        targetName: payload.name,
+        details: `Học viên ${payload.name} (${payload.phone}) đăng ký tư vấn khóa: ${payload.program}`,
+        metadata: {
+          name: payload.name,
+          phone: payload.phone,
+          email: payload.email,
+          program: payload.program,
+          notes: payload.notes,
+        },
+      });
 
       // 2. Tự động gửi Email thông báo về Gmail của Mr. Nam (dotuannamwork2809@gmail.com)
       const adminRecipient =
@@ -830,7 +897,10 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
             )}
             {toggles.showBookingForm !== false && (
               <button
-                onClick={() => openAndScrollTo("booking", bookingRef)}
+                onClick={() => {
+                  notifyConsultationClick("Hẹn lịch tư vấn (Thanh điều hướng)");
+                  openAndScrollTo("booking", bookingRef);
+                }}
                 className="hover:text-amber-800 transition cursor-pointer font-bold"
               >
                 Hẹn lịch tư vấn
@@ -1067,7 +1137,10 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
               <div className="flex flex-wrap gap-3 pt-1">
                 {toggles.showBookingForm !== false && (
                   <button
-                    onClick={() => openAndScrollTo("booking", bookingRef)}
+                    onClick={() => {
+                      notifyConsultationClick(hero.secondaryCta || "Hẹn Lịch Tư Vấn 1-1 (Hero)");
+                      openAndScrollTo("booking", bookingRef);
+                    }}
                     className="px-6 py-3.5 bg-white hover:bg-neutral-100 text-black font-heading font-bold text-xs uppercase tracking-wider rounded-xl border-2 border-black shadow-xs transition cursor-pointer flex items-center gap-2"
                   >
                     <IconCalendar className="w-4 h-4 text-black" />
@@ -1517,6 +1590,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                     <div className="pt-4 border-t border-neutral-200">
                       <button
                         onClick={() => {
+                          notifyConsultationClick("Tư Vấn Khóa Này", course.programName, course.target);
                           setBookingData((prev) => ({
                             ...prev,
                             program: course.programName,
@@ -1557,6 +1631,11 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
               <TuitionConsultationSection
                 onSelectCourseForBooking={(programName, selectionSummary) => {
+                  notifyConsultationClick(
+                    "Đăng ký & Test đầu vào miễn phí (Bảng học phí)",
+                    programName,
+                    selectionSummary
+                  );
                   setBookingData((prev) => ({
                     ...prev,
                     program: programName,

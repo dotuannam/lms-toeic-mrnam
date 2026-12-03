@@ -7,7 +7,7 @@ import {
 } from "../../data/portfolioData";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../../config/firebase";
-import { logActivity, ACTION_TYPES } from "../../services/auditLogService";
+import { logActivity, logDebouncedPublicEvent, ACTION_TYPES } from "../../services/auditLogService";
 import { sendEmailNotification } from "../../services/api";
 import { PrivacyPolicyModal } from "../common/PrivacyPolicyModal";
 
@@ -211,6 +211,25 @@ export const MiniPlacementTest = ({ onSelectConsultation, className = "" }) => {
     setTestResults(null);
     setHasPlayed(false);
     setListenCount(0);
+
+    // Notify Discord Bot immediately when student starts the Placement Test
+    logDebouncedPublicEvent(
+      `placement_start:${candidateInfo.phone.trim()}`,
+      {
+        action: ACTION_TYPES.PLACEMENT_TEST_START,
+        resource: "placement_test",
+        targetName: candidateInfo.fullName.trim(),
+        details: `Thí sinh ${candidateInfo.fullName.trim()} (${candidateInfo.phone.trim()}) vừa bắt đầu làm bài Kiểm tra đầu vào TOEIC (17 câu).`,
+        metadata: {
+          candidateName: candidateInfo.fullName.trim(),
+          phone: candidateInfo.phone.trim(),
+          email: candidateInfo.email.trim(),
+          targetGoal: candidateInfo.targetGoal,
+          triggerSource: "Nút Bắt đầu làm bài Placement Test",
+        },
+      },
+      60000
+    );
   };
 
   // Handle direct text typing in Listening blanks (0 to 9)
@@ -1388,6 +1407,24 @@ export const MiniPlacementTest = ({ onSelectConsultation, className = "" }) => {
           <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-neutral-800 max-w-2xl mx-auto">
             <button
               onClick={() => {
+                logDebouncedPublicEvent(
+                  `consult_after_test:${candidateInfo.phone.trim()}`,
+                  {
+                    action: ACTION_TYPES.CONSULTATION_CLICK,
+                    resource: "consultation",
+                    targetName: candidateInfo.fullName.trim(),
+                    details: `Thí sinh ${candidateInfo.fullName.trim()} (${candidateInfo.phone.trim()}) vừa bấm "Đăng Ký Tư Vấn 1-1 Theo Trình Độ Này" sau bài Placement Test (${testResults.score}/${totalQuestions}).`,
+                    metadata: {
+                      studentName: candidateInfo.fullName.trim(),
+                      phone: candidateInfo.phone.trim(),
+                      email: candidateInfo.email.trim(),
+                      buttonLabel: "Đăng Ký Tư Vấn 1-1 Theo Trình Độ Này",
+                      program: testResults.evaluation.recommendedCourse,
+                      selectionSummary: `Điểm Placement Test: ${testResults.score}/${totalQuestions} (${testResults.evaluation.range})`,
+                    },
+                  },
+                  45000
+                );
                 if (onSelectConsultation) {
                   onSelectConsultation({
                     name: candidateInfo.fullName,

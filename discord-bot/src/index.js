@@ -12,6 +12,7 @@ import { initFirebase } from "./config/firebase.js";
 import { getCommandsCollection, getCommandsJSON } from "./commands/index.js";
 import { startAuditLogListener } from "./listeners/auditLogListener.js";
 import { startPaymentListener } from "./listeners/paymentListener.js";
+import { startLeadAndPlacementListener } from "./listeners/leadAndPlacementListener.js";
 import { initSchedulers } from "./schedulers/dailyBriefing.js";
 import { ensureChannels } from "./utils/channelManager.js";
 
@@ -95,6 +96,7 @@ const startHealthCheckServer = (discordClient) => {
       JSON.stringify(
         {
           status: "healthy",
+          version: "1.1.0-realtime-leads",
           service: "LMS TOEIC MR.NAM Discord Bot",
           bot: discordClient.user ? discordClient.user.tag : "connecting",
           uptimeSeconds: Math.floor(process.uptime()),
@@ -150,6 +152,7 @@ client.once(Events.ClientReady, async (readyClient) => {
   // Start Realtime Listeners
   startAuditLogListener(readyClient);
   startPaymentListener(readyClient);
+  startLeadAndPlacementListener(readyClient);
 
   // Initialize Schedulers / Cron jobs
   initSchedulers(readyClient);
