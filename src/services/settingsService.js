@@ -366,9 +366,14 @@ export const saveTeachingShifts = async (shiftsList) => {
 const GAS_CONFIG_DOC_ID = "gas_config";
 const LOCAL_GAS_CONFIG_KEY = "lms_gas_config_cache";
 
+// Secret is held in RAM only — NEVER persisted to localStorage
+let runtimeGasSecret = (import.meta.env.VITE_GAS_API_SECRET || "TheArchangel").trim();
+
+export const getRuntimeGasSecret = () => runtimeGasSecret;
+
 export const DEFAULT_GAS_CONFIG = {
   webAppUrl: import.meta.env.VITE_GAS_API_URL || "https://script.google.com/macros/s/AKfycbxxzJsYWS8O6BirSoUEvuPGC53EP2HD-5lRD4UhpM-X6UdKtVADjx3_VXzsi8INGJQ/exec",
-  apiSecret: import.meta.env.VITE_GAS_API_SECRET || "TheArchangel",
+  apiSecret: runtimeGasSecret,
 };
 
 export const getLocalGasConfig = () => {
@@ -377,18 +382,37 @@ export const getLocalGasConfig = () => {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
-        return { ...DEFAULT_GAS_CONFIG, ...parsed };
+        // Auto-scrub any legacy apiSecret previously stored in localStorage
+        if ("apiSecret" in parsed) {
+          localStorage.setItem(
+            LOCAL_GAS_CONFIG_KEY,
+            JSON.stringify({ webAppUrl: parsed.webAppUrl || DEFAULT_GAS_CONFIG.webAppUrl })
+          );
+        }
+        return {
+          webAppUrl: parsed.webAppUrl || DEFAULT_GAS_CONFIG.webAppUrl,
+          apiSecret: runtimeGasSecret,
+        };
       }
     }
   } catch (e) {
     console.warn("Could not read GAS config from localStorage:", e);
   }
-  return DEFAULT_GAS_CONFIG;
+  return { ...DEFAULT_GAS_CONFIG, apiSecret: runtimeGasSecret };
 };
 
 export const setLocalGasConfig = (config) => {
   try {
-    localStorage.setItem(LOCAL_GAS_CONFIG_KEY, JSON.stringify(config));
+    if (config?.apiSecret) {
+      runtimeGasSecret = config.apiSecret.trim();
+    }
+    // Store ONLY non-sensitive endpoint URL in localStorage (never store secrets/passwords)
+    localStorage.setItem(
+      LOCAL_GAS_CONFIG_KEY,
+      JSON.stringify({
+        webAppUrl: (config?.webAppUrl || DEFAULT_GAS_CONFIG.webAppUrl).trim(),
+      })
+    );
   } catch (e) {
     console.warn("Could not write GAS config to localStorage:", e);
   }

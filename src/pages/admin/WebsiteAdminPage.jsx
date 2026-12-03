@@ -183,6 +183,7 @@ export const WebsiteAdminPage = ({ initialSubTab = "email-templates" }) => {
   // SUB-TAB 5: TÍCH HỢP TỰ ĐỘNG HÓA STATE
   // =========================================================================
   const [gasForm, setGasForm] = useState(gasConfig || DEFAULT_GAS_CONFIG);
+  const [showGasSecret, setShowGasSecret] = useState(false);
   const [savingGas, setSavingGas] = useState(false);
   const [gasSaveSuccess, setGasSaveSuccess] = useState(false);
   const [copiedGasCode, setCopiedGasCode] = useState(false);
@@ -1247,15 +1248,25 @@ export const WebsiteAdminPage = ({ initialSubTab = "email-templates" }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
-                    Mã Khóa Bảo Mật (API Secret) *
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-bold text-slate-600 uppercase">
+                      Mã Khóa Bảo Mật (API Secret) *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowGasSecret((prev) => !prev)}
+                      className="text-[11px] font-bold text-slate-600 hover:underline cursor-pointer"
+                    >
+                      {showGasSecret ? "Ẩn khóa" : "Hiện khóa"}
+                    </button>
+                  </div>
                   <input
-                    type="text"
+                    type={showGasSecret ? "text" : "password"}
+                    autoComplete="off"
                     required
                     value={gasForm.apiSecret}
                     onChange={(e) => setGasForm({ ...gasForm, apiSecret: e.target.value })}
-                    placeholder="TheArchangel"
+                    placeholder="••••••••••••"
                     className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold text-indigo-700 focus:border-indigo-500 transition"
                   />
                 </div>

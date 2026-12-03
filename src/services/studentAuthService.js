@@ -3,7 +3,25 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signOut,
+  setPersistence,
+  inMemoryPersistence,
 } from "firebase/auth";
+
+/**
+ * Generates a cryptographically random one-time initial password (no hardcoded defaults in frontend)
+ */
+export const generateRandomPassword = (length = 8) => {
+  const charset = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const values = new Uint32Array(length);
+  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(values);
+  } else {
+    for (let i = 0; i < length; i++) {
+      values[i] = Math.floor(Math.random() * charset.length);
+    }
+  }
+  return Array.from(values, (v) => charset[v % charset.length]).join("");
+};
 
 // Secondary Firebase app instance to create student accounts without logging out current Admin
 const SECONDARY_APP_NAME = "StudentAccountManagementApp";
@@ -50,6 +68,8 @@ export const registerStudentAuthAccount = async (identifier, password) => {
   const secondaryAuth = getSecondaryAuth();
 
   try {
+    // Strictly keep secondary student creation in RAM only — never persist in browser IndexedDB/localStorage
+    await setPersistence(secondaryAuth, inMemoryPersistence);
     const userCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
     const user = userCredential.user;
     await signOut(secondaryAuth);

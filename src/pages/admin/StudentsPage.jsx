@@ -13,6 +13,7 @@ import {
   registerStudentAuthAccount,
   generateLoginShareText,
   normalizeLoginIdentifier,
+  generateRandomPassword,
 } from "../../services/studentAuthService";
 
 export const StudentsPage = () => {
@@ -41,14 +42,14 @@ export const StudentsPage = () => {
     paidAmount: 0,
     installmentNote: "",
     createLoginAccount: true,
-    accountPassword: "123456",
+    accountPassword: "",
   });
 
-  // Account creation info modal
+  // Account creation info modal (one-time RAM display only, cleared on close)
   const [createdAccountInfo, setCreatedAccountInfo] = useState(null);
   const [copySuccess, setCopySuccess] = useState(false);
   const [passwordModalStudent, setPasswordModalStudent] = useState(null);
-  const [modalPassword, setModalPassword] = useState("123456");
+  const [modalPassword, setModalPassword] = useState("");
   const [passwordModalSubmitting, setPasswordModalSubmitting] = useState(false);
 
   // Referral Program at Student Creation
@@ -124,7 +125,7 @@ export const StudentsPage = () => {
       paidAmount: defaultFee,
       installmentNote: "",
       createLoginAccount: true,
-      accountPassword: "123456",
+      accountPassword: generateRandomPassword(8),
     });
 
     setHasReferral(false);
@@ -168,7 +169,7 @@ export const StudentsPage = () => {
       paidAmount: defaultFee,
       installmentNote: "Tài khoản học viên trải nghiệm",
       createLoginAccount: true,
-      accountPassword: "123456",
+      accountPassword: generateRandomPassword(8),
     });
 
     setHasReferral(false);
@@ -274,7 +275,7 @@ export const StudentsPage = () => {
         // Auto create auth account if enabled
         if (formData.createLoginAccount) {
           const loginIdentifier = effectivePhone || effectiveEmail || formData.studentId;
-          const loginPass = formData.accountPassword || "123456";
+          const loginPass = (formData.accountPassword || "").trim() || generateRandomPassword(8);
           try {
             await registerStudentAuthAccount(loginIdentifier, loginPass);
             setCreatedAccountInfo({
@@ -286,6 +287,8 @@ export const StudentsPage = () => {
           } catch (authErr) {
             console.warn("Auth registration note:", authErr);
             alert("Đã lưu học viên thành công! Lưu ý tạo mật khẩu: " + authErr.message);
+          } finally {
+            setFormData((prev) => ({ ...prev, accountPassword: "" }));
           }
         }
       }
@@ -301,15 +304,17 @@ export const StudentsPage = () => {
     e.preventDefault();
     if (!passwordModalStudent) return;
     setPasswordModalSubmitting(true);
+    const nextPass = modalPassword.trim() || generateRandomPassword(8);
     try {
       const identifier = passwordModalStudent.phone || passwordModalStudent.email || passwordModalStudent.studentId;
-      await registerStudentAuthAccount(identifier, modalPassword);
+      await registerStudentAuthAccount(identifier, nextPass);
       setCreatedAccountInfo({
         name: passwordModalStudent.fullName,
         identifier,
-        password: modalPassword,
+        password: nextPass,
         email: passwordModalStudent.email || "",
       });
+      setModalPassword("");
       setPasswordModalStudent(null);
     } catch (err) {
       alert("Lỗi cấp mật khẩu: " + err.message);
@@ -574,7 +579,7 @@ export const StudentsPage = () => {
                             type="button"
                             onClick={() => {
                               setPasswordModalStudent(std);
-                              setModalPassword("123456");
+                              setModalPassword(generateRandomPassword(8));
                             }}
                             className="text-xs font-semibold text-amber-700 hover:text-amber-900 transition flex items-center gap-1 cursor-pointer"
                             title="Cấp hoặc đặt lại mật khẩu đăng nhập portal cho học viên này"
@@ -746,20 +751,35 @@ export const StudentsPage = () => {
 
                   {formData.createLoginAccount && (
                     <div className="space-y-1.5 pt-1">
-                      <label className="block text-[11px] font-semibold text-amber-900">
-                        Mật khẩu khởi tạo:
-                      </label>
+                      <div className="flex items-center justify-between">
+                        <label className="block text-[11px] font-semibold text-amber-900">
+                          Mật khẩu khởi tạo một lần (tự sinh ngẫu nhiên):
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormData({
+                              ...formData,
+                              accountPassword: generateRandomPassword(8),
+                            })
+                          }
+                          className="text-[11px] font-bold text-amber-800 hover:underline cursor-pointer"
+                        >
+                          🔄 Tạo mới
+                        </button>
+                      </div>
                       <input
                         type="text"
+                        autoComplete="off"
                         value={formData.accountPassword}
                         onChange={(e) =>
                           setFormData({ ...formData, accountPassword: e.target.value })
                         }
-                        placeholder="123456"
+                        placeholder="Nhập mật khẩu khởi tạo (tối thiểu 6 ký tự)"
                         className="w-full px-3.5 py-2 bg-white border border-amber-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
                       />
                       <p className="text-[10px] text-amber-800 leading-snug">
-                        💡 Học viên tiềm năng chỉ cần vào trang chủ, gõ <strong>Số Điện Thoại</strong> và mật khẩu trên để vào trải nghiệm ngay mà không cần email!
+                        🔒 Mật khẩu chỉ gửi trực tiếp lên Firebase Auth (không lưu ở front-end hay database).
                       </p>
                     </div>
                   )}
@@ -1284,15 +1304,26 @@ export const StudentsPage = () => {
 
             <form onSubmit={handleSetPasswordSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Mật khẩu mới (Tối thiểu 6 ký tự)
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Mật khẩu mới (Tối thiểu 6 ký tự)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setModalPassword(generateRandomPassword(8))}
+                    className="text-[11px] font-bold text-amber-700 hover:underline cursor-pointer"
+                  >
+                    🔄 Tạo ngẫu nhiên
+                  </button>
+                </div>
                 <input
                   type="text"
+                  autoComplete="off"
                   required
+                  minLength={6}
                   value={modalPassword}
                   onChange={(e) => setModalPassword(e.target.value)}
-                  placeholder="123456"
+                  placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)"
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#c27803]/20"
                 />
               </div>
@@ -1300,7 +1331,10 @@ export const StudentsPage = () => {
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setPasswordModalStudent(null)}
+                  onClick={() => {
+                    setModalPassword("");
+                    setPasswordModalStudent(null);
+                  }}
                   className="flex-1 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-50"
                 >
                   Hủy

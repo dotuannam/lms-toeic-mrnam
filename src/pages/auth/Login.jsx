@@ -51,6 +51,8 @@ export const Login = ({ onLoginSuccess, adminOnly = false, onPreviewLanding }) =
     setLoading(true);
     try {
       await loginWithEmail(email.trim(), password);
+      setPassword("");
+      setShowPassword(false);
       if (onLoginSuccess) onLoginSuccess();
     } catch (err) {
       setErrorMessage(formatAuthError(err));
@@ -287,6 +289,7 @@ export const Login = ({ onLoginSuccess, adminOnly = false, onPreviewLanding }) =
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"

@@ -3,22 +3,13 @@
  * Completely FREE-TIER: 0 GCP Billing required.
  */
 
+import { getLocalGasConfig, getRuntimeGasSecret } from "./settingsService";
+
 export const getActiveGasConfig = () => {
-  try {
-    const raw = localStorage.getItem("lms_gas_config_cache");
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.webAppUrl) {
-        return {
-          webAppUrl: parsed.webAppUrl.trim(),
-          apiSecret: (parsed.apiSecret || "TheArchangel").trim(),
-        };
-      }
-    }
-  } catch (e) {}
+  const localCfg = getLocalGasConfig();
   return {
-    webAppUrl: (import.meta.env.VITE_GAS_API_URL || "https://script.google.com/macros/s/AKfycbxxzJsYWS8O6BirSoUEvuPGC53EP2HD-5lRD4UhpM-X6UdKtVADjx3_VXzsi8INGJQ/exec").trim(),
-    apiSecret: (import.meta.env.VITE_GAS_API_SECRET || "TheArchangel").trim(),
+    webAppUrl: (localCfg.webAppUrl || "").trim(),
+    apiSecret: getRuntimeGasSecret(),
   };
 };
 

@@ -436,6 +436,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
     setLoginLoading(true);
     try {
       await loginWithEmail(loginEmail.trim(), loginPassword);
+      setLoginPassword("");
       setShowLoginModal(false);
       if (onGoToPortal) onGoToPortal();
     } catch (err) {
@@ -2190,7 +2191,10 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl border border-neutral-200 relative animate-scaleUp max-h-[92vh] overflow-y-auto my-auto">
             {/* Close button */}
             <button
-              onClick={() => setShowLoginModal(false)}
+              onClick={() => {
+                setLoginPassword("");
+                setShowLoginModal(false);
+              }}
               className="absolute top-5 right-5 w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center transition cursor-pointer"
               aria-label="Đóng"
             >
@@ -2304,6 +2308,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                 </div>
                 <input
                   type="password"
+                  autoComplete="current-password"
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
