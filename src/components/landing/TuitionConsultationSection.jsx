@@ -1,4 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+
+// Target expiration: 00h00 ngày 01.01.2027 (GMT+7 Vietnam Time)
+const EXPIRY_TIMESTAMP = new Date("2027-01-01T00:00:00+07:00").getTime();
 
 export const TUITION_PACKAGES = [
   {
@@ -132,6 +135,30 @@ export const TuitionConsultationSection = ({ onSelectCourseForBooking }) => {
   const [isSGU, setIsSGU] = useState(false);
   const [groupBonus, setGroupBonus] = useState(0);
   const [activeFilter, setActiveFilter] = useState("all");
+  const [timeLeft, setTimeLeft] = useState(() => {
+    const diff = Math.max(0, EXPIRY_TIMESTAMP - Date.now());
+    return {
+      days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+      hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+      minutes: Math.floor((diff / 1000 / 60) % 60),
+      seconds: Math.floor((diff / 1000) % 60),
+      expired: diff <= 0,
+    };
+  });
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const diff = Math.max(0, EXPIRY_TIMESTAMP - Date.now());
+      setTimeLeft({
+        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+        minutes: Math.floor((diff / 1000 / 60) % 60),
+        seconds: Math.floor((diff / 1000) % 60),
+        expired: diff <= 0,
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const filteredPackages =
     activeFilter === "all"
@@ -164,6 +191,7 @@ export const TuitionConsultationSection = ({ onSelectCourseForBooking }) => {
           --tpw-muted: #475569;
           --tpw-border: #e2e8f0;
           --tpw-bg: #f8fafc;
+          color-scheme: light;
           font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
           color: var(--tpw-text);
           background: var(--tpw-bg);
@@ -518,6 +546,72 @@ export const TuitionConsultationSection = ({ onSelectCourseForBooking }) => {
           #toeic-pricing-widget .tpw-group-btn { flex: 1 1 auto; text-align: center; }
         }
       `}</style>
+
+      {/* =====================================================================
+          0. ĐỒNG HỒ ĐẾM NGƯỢC ĐẾN 00:00 NGÀY 01.01.2027
+      ===================================================================== */}
+      <div className="max-w-[1140px] mx-auto bg-black text-white rounded-2xl p-6 sm:p-8 border-2 border-black shadow-2xl">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7 space-y-2.5 text-left">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-black text-[11px] font-black uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping" />
+              <span>Biểu Phí Ưu Đãi Áp Dụng Tới 00h00 Ngày 01.01.2027</span>
+            </div>
+            <h3 className="text-xl sm:text-2xl font-bold text-white leading-tight">
+              Ưu Đãi Học Phí Khóa Khai Trương &amp; Thưởng Nóng 500.000đ Đạt Target IIG
+            </h3>
+            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+              Đơn giá gốc chỉ từ <strong className="font-mono num-amber">80.000đ – 120.000đ/buổi</strong>. Cộng dồn ưu đãi tự động lên tới{" "}
+              <strong className="font-mono num-emerald">20% – 25%</strong> và nhận hoàn nóng{" "}
+              <strong className="font-mono num-emerald">500.000đ</strong> tiền mặt khi thi đạt mục tiêu tại IIG Vietnam.
+            </p>
+          </div>
+
+          {/* Real-Time Countdown Boxes */}
+          <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center space-y-2">
+            <span className="text-[11px] font-mono uppercase tracking-widest text-neutral-300 font-bold">
+              ⏳ Thời gian còn lại áp dụng biểu phí này:
+            </span>
+            <div className="grid grid-cols-4 gap-2 sm:gap-3 w-full max-w-sm">
+              <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-700 text-center">
+                <div className="text-2xl sm:text-3xl font-mono font-black num-amber">
+                  {String(timeLeft.days).padStart(2, "0")}
+                </div>
+                <span className="text-[10px] font-bold uppercase text-neutral-400">
+                  Ngày
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-700 text-center">
+                <div className="text-2xl sm:text-3xl font-mono font-black num-emerald">
+                  {String(timeLeft.hours).padStart(2, "0")}
+                </div>
+                <span className="text-[10px] font-bold uppercase text-neutral-400">
+                  Giờ
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-700 text-center">
+                <div className="text-2xl sm:text-3xl font-mono font-black num-blue">
+                  {String(timeLeft.minutes).padStart(2, "0")}
+                </div>
+                <span className="text-[10px] font-bold uppercase text-neutral-400">
+                  Phút
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-700 text-center">
+                <div className="text-2xl sm:text-3xl font-mono font-black num-rose">
+                  {String(timeLeft.seconds).padStart(2, "0")}
+                </div>
+                <span className="text-[10px] font-bold uppercase text-neutral-400">
+                  Giây
+                </span>
+              </div>
+            </div>
+            <span className="text-[11px] font-mono text-neutral-400">
+              Hạn chót: <strong className="num-amber">00:00:00 — 01/01/2027</strong>
+            </span>
+          </div>
+        </div>
+      </div>
 
       {/* =====================================================================
           1. PHẦN LỊCH HỌC CÁC LỚP (GIỮ NGUYÊN THEO YÊU CẦU)

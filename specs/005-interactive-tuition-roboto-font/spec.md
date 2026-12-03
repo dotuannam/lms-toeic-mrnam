@@ -5,7 +5,8 @@
 **Status**: Approved
 
 ## User Scenarios & Requirements
-1. **Preserve Weekly Class Schedule ("Giữ phần lịch học")**:
+1. **Preserve Live Countdown Clock (`00:00 01.01.2027`) & Weekly Class Schedule**:
+   - Retain the live ticking countdown banner to `00:00:00 — 01/01/2027` (`Ngày`, `Giờ`, `Phút`, `Giây`).
    - Keep the fixed weekly 4-shift class schedule block (`2h/buổi • 2 buổi/tuần`: Weekday `Thứ 3 – Thứ 5: 09h00 – 11h00`, `Thứ 4 – Thứ 6: 09h00 – 11h00`; Weekend `T7 – CN (Sáng): 09h00 – 11h00`, `T7 – CN (Chiều): 15h00 – 17h00`) clearly visible above the pricing widget.
 2. **Interactive TOEIC Tuition Presentation (`#toeic-pricing-widget`)**:
    - Replace the previous multi-tier button & 10-column matrix table presentation with the interactive `#toeic-pricing-widget` (`tpw-wrapper`) design:

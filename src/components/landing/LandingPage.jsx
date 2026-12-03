@@ -1538,7 +1538,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
       </div>
 
       {/* =========================================================================
-          6B. TUITION & SCHEDULE CONSULTATION SECTION
+          6B. TUITION & SCHEDULE CONSULTATION SECTION (WITH 01.01.2027 COUNTDOWN)
       ========================================================================= */}
       <div className="border-b border-neutral-200/80">
         {renderSectionHeader({
@@ -1546,9 +1546,9 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           id: "tuition",
           refObj: tuitionRef,
           icon: <IconBarChart className="w-6 h-6" />,
-          badge: "Ưu Đãi Khóa Khai Trương • Sĩ Số Tối Đa 10 HV/Lớp",
+          badge: "Biểu Phí Ưu Đãi Đến 01.01.2027 • Tối Đa 10 HV/Lớp",
           title: "Bảng Học Phí & Lịch Học Luyện Thi TOEIC (Tích Chọn SGU & Bộ Lọc Combo)",
-          summary: "Lịch học cố định 2 buổi/tuần (120 phút/buổi) • Tự động tính ưu đãi SV SGU (+10%), Nhóm/Mã GT & Gói Combo • Thưởng nóng 500.000đ đạt Target IIG",
+          summary: "Áp dụng đến 00h00 ngày 01.01.2027 • Lịch học 2 buổi/tuần (120 phút/buổi) • Tự động tính ưu đãi SV SGU (+10%), Nhóm/Mã GT & Combo • Thưởng IIG 500k",
         })}
 
         {expandedSections.tuition && (
@@ -1816,7 +1816,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                           onChange={(e) => setBookingData({ ...bookingData, program: e.target.value })}
                           className="w-full px-3.5 py-2.5 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-950 font-bold focus:outline-none focus:border-neutral-900"
                         >
-                          <optgroup label="Gói Lộ Trình & Học Phí Ưu Đãi TOEIC">
+                          <optgroup label="Gói Lộ Trình & Học Phí Ưu Đãi (Áp dụng đến 01.01.2027)">
                             {TUITION_PACKAGES.map((pkg) => (
                               <option key={pkg.id} value={pkg.programName}>
                                 {pkg.order}. {pkg.programName}
