@@ -914,6 +914,37 @@ td.text-\[\#c27803\],
   color: #000000 !important;
 }
 
+/* ========================================================================= */
+/* 7. TIKTOK LIVESTREAM HIGHLIGHT BADGES (PROTECTED FROM MONOCHROME SHIELD)  */
+/* ========================================================================= */
+.tiktok-live-btn {
+  background: #0a0a0a !important;
+  color: #ffffff !important;
+  border: 1.5px solid #25f4ee !important;
+  box-shadow: -2px -2px 0px rgba(37, 244, 238, 0.55), 2px 2px 0px rgba(254, 44, 85, 0.75), 0 8px 20px rgba(254, 44, 85, 0.2) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+.tiktok-live-btn:hover {
+  transform: translateY(-2px) !important;
+  background: #000000 !important;
+  color: #ffffff !important;
+  box-shadow: -3px -3px 0px rgba(37, 244, 238, 0.85), 3px 3px 0px rgba(254, 44, 85, 0.95), 0 12px 26px rgba(254, 44, 85, 0.32) !important;
+}
+.tiktok-live-card {
+  background: linear-gradient(135deg, #09090b 0%, #141418 100%) !important;
+  color: #ffffff !important;
+  border: 1.5px solid rgba(37, 244, 238, 0.55) !important;
+  box-shadow: -2px -2px 0px rgba(37, 244, 238, 0.4), 2px 2px 0px rgba(254, 44, 85, 0.65), 0 10px 25px rgba(0, 0, 0, 0.18) !important;
+}
+.tiktok-live-pill-tag {
+  background-color: #fe2c55 !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+.tiktok-cyan-text {
+  color: #25f4ee !important;
+}
+
 /* Clean Monochrome Scrollbars */
 .dark ::-webkit-scrollbar {
   width: 8px;

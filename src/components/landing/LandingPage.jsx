@@ -213,6 +213,28 @@ const IconInfo = ({ className = "w-4 h-4" }) => (
   </svg>
 );
 
+const TIKTOK_LIVESTREAM_URL = "https://www.tiktok.com/@thearchangel98";
+
+// Authentic 3-layer Dual-Tone TikTok Vector Icon (#25F4EE Cyan + #FE2C55 Crimson + #FFFFFF Core)
+const IconTikTok = ({ className = "w-4 h-4" }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z"
+      fill="#25F4EE"
+      transform="translate(-1.1, -0.9)"
+    />
+    <path
+      d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z"
+      fill="#FE2C55"
+      transform="translate(1.1, 0.9)"
+    />
+    <path
+      d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z"
+      fill="#FFFFFF"
+    />
+  </svg>
+);
+
 export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
   const { currentUser, role, isStaff, loginWithEmail, loginWithGoogle, resetPassword } = useAuth();
   const { centerConfig, landingPageContent } = useSettings();
@@ -918,6 +940,22 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
 
           {/* Right Action Buttons */}
           <div className="flex items-center gap-2">
+            {/* Prominent TikTok Livestream Link in Sticky Header */}
+            <a
+              href={TIKTOK_LIVESTREAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Xem lịch Livestream trên TikTok cá nhân @thearchangel98"
+              className="tiktok-live-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-heading font-black uppercase tracking-wider cursor-pointer"
+            >
+              <IconTikTok className="w-4 h-4 shrink-0" />
+              <span className="hidden xl:inline">Lịch Livestream</span>
+              <span className="tiktok-live-pill-tag inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-black tracking-widest">
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                LIVE
+              </span>
+            </a>
+
             {toggles.showCvPrint !== false && (
               <button
                 onClick={() => setShowCvModal(true)}
@@ -1068,6 +1106,20 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
               </button>
             )}
 
+            <a
+              href={TIKTOK_LIVESTREAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="tiktok-live-btn w-full py-3 px-4 rounded-xl text-xs font-heading font-black uppercase tracking-wider flex items-center justify-center gap-2"
+            >
+              <IconTikTok className="w-4 h-4 shrink-0" />
+              <span>Lịch Livestream TikTok (@thearchangel98)</span>
+              <span className="tiktok-live-pill-tag px-1.5 py-0.5 rounded text-[10px] font-black">
+                LIVE
+              </span>
+            </a>
+
             {toggles.showCvPrint !== false && (
               <button
                 type="button"
@@ -1135,6 +1187,21 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
               )}
 
               <div className="flex flex-wrap gap-3 pt-1">
+                {/* Prominent Hero TikTok Livestream Button */}
+                <a
+                  href={TIKTOK_LIVESTREAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tiktok-live-btn px-5 py-3.5 rounded-xl font-heading font-black text-xs uppercase tracking-wider cursor-pointer flex items-center gap-2.5"
+                >
+                  <IconTikTok className="w-4 h-4 shrink-0" />
+                  <span>Lịch Livestream TikTok</span>
+                  <span className="tiktok-live-pill-tag inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                    @thearchangel98
+                  </span>
+                </a>
+
                 {toggles.showBookingForm !== false && (
                   <button
                     onClick={() => {
@@ -1240,6 +1307,39 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                   <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-950 font-medium italic leading-relaxed">
                     "{teacher.academicQuote}"
                   </div>
+
+                  {/* Prominent TikTok Personal Livestream Schedule Card */}
+                  <a
+                    href={TIKTOK_LIVESTREAM_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tiktok-live-card block p-4 rounded-2xl transition-all hover:-translate-y-0.5 cursor-pointer group"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-black border border-white/20 flex items-center justify-center shrink-0 shadow-md">
+                          <IconTikTok className="w-6 h-6" />
+                        </div>
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="tiktok-live-pill-tag inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider">
+                              <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                              TIKTOK LIVE
+                            </span>
+                            <span className="tiktok-cyan-text font-mono text-xs font-black">
+                              @thearchangel98
+                            </span>
+                          </div>
+                          <p className="text-xs font-extrabold text-white leading-snug">
+                            Xem Lịch Livestream Giải Đề &amp; Mẹo TOEIC Cá Nhân
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-white font-black text-base group-hover:translate-x-1 transition-transform shrink-0">
+                        ↗
+                      </span>
+                    </div>
+                  </a>
 
                   {/* Direct Contact info */}
                   <div className="pt-2 text-xs text-neutral-800 space-y-1.5 border-t border-neutral-200 font-mono">
@@ -2113,6 +2213,30 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                           {content.contactInfo?.address || teacher.location} ({teacher.teachingMode})
                         </p>
                       </div>
+
+                      <a
+                        href={TIKTOK_LIVESTREAM_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="tiktok-live-card block p-4 rounded-2xl transition hover:-translate-y-0.5"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5">
+                            <IconTikTok className="w-5 h-5 shrink-0" />
+                            <div>
+                              <span className="tiktok-cyan-text text-[11px] font-black uppercase tracking-wider block">
+                                Kênh TikTok &amp; Lịch Livestream Cá Nhân
+                              </span>
+                              <span className="text-white font-mono font-black text-sm">
+                                tiktok.com/@thearchangel98
+                              </span>
+                            </div>
+                          </div>
+                          <span className="tiktok-live-pill-tag px-2 py-0.5 rounded text-[10px] font-black uppercase">
+                            LIVE ↗
+                          </span>
+                        </div>
+                      </a>
                     </div>
                   </div>
 
@@ -2232,6 +2356,15 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
               >
                 Học viên
               </button>
+              <a
+                href={TIKTOK_LIVESTREAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-white font-bold hover:underline"
+              >
+                <IconTikTok className="w-4 h-4 shrink-0" />
+                <span>TikTok Live (@thearchangel98)</span>
+              </a>
               {toggles.showCvPrint !== false && (
                 <button
                   onClick={() => setShowCvModal(true)}
@@ -2599,9 +2732,26 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
         </div>
       )}
 
-      {/* Floating Quick-Access Placement Test CTA Pill */}
-      {toggles.showPlacementTest !== false && (
-        <div className="fixed bottom-5 right-5 z-40">
+      {/* Floating Quick-Access Stack: TikTok Livestream + Placement Test CTA */}
+      <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5">
+        <a
+          href={TIKTOK_LIVESTREAM_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Xem lịch Livestream trên TikTok cá nhân @thearchangel98"
+          className="tiktok-live-btn flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl cursor-pointer"
+        >
+          <IconTikTok className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          <span className="font-heading font-black text-[11px] sm:text-xs uppercase tracking-wider text-white">
+            Lịch Livestream <span className="hidden sm:inline tiktok-cyan-text">@thearchangel98</span>
+          </span>
+          <span className="tiktok-live-pill-tag inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-black">
+            <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+            LIVE
+          </span>
+        </a>
+
+        {toggles.showPlacementTest !== false && (
           <button
             type="button"
             onClick={handleOpenPlacementTest}
@@ -2619,8 +2769,8 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
               FREE →
             </span>
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Privacy Policy Modal */}
       <PrivacyPolicyModal
