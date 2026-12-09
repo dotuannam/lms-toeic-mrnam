@@ -212,7 +212,7 @@ export const MiniPlacementTest = ({ onSelectConsultation, className = "" }) => {
     setHasPlayed(false);
     setListenCount(0);
 
-    // Notify Discord Bot immediately when student starts the Placement Test
+    // Notify Zalo Bot immediately when student starts the Placement Test
     logDebouncedPublicEvent(
       `placement_start:${candidateInfo.phone.trim()}`,
       {
@@ -403,7 +403,7 @@ export const MiniPlacementTest = ({ onSelectConsultation, className = "" }) => {
       </div>
     `;
 
-    // 3. Ultra-fast parallel execution: Firestore save + Discord Bot trigger + Email dispatch
+    // 3. Ultra-fast parallel execution: Firestore save + Zalo Bot trigger + Email dispatch
     Promise.allSettled([
       // Task A: Save Submission to Firestore: 'placement_test_submissions'
       addDoc(collection(db, "placement_test_submissions"), {
@@ -423,7 +423,7 @@ export const MiniPlacementTest = ({ onSelectConsultation, className = "" }) => {
         source: "landing_placement_test",
       }),
 
-      // Task B: Write to Firestore 'activity_logs' to trigger Discord Bot listener
+      // Task B: Write to Firestore 'activity_logs' to trigger Zalo Bot listener
       logActivity({
         action: ACTION_TYPES.PLACEMENT_TEST_SUBMISSION || "PLACEMENT_TEST_SUBMISSION",
         resource: "placement_test",
@@ -1252,7 +1252,7 @@ export const MiniPlacementTest = ({ onSelectConsultation, className = "" }) => {
               {testResults.evaluation.desc}
             </p>
             <p className="text-neutral-400 italic text-xs pt-1 border-t border-amber-400/30">
-              * Toàn bộ kết quả và chi tiết câu làm bài của bạn đã được chuyển thẳng tới Mr. Đỗ Tuấn Nam qua Email và kênh điều hành Discord.
+              * Toàn bộ kết quả và chi tiết câu làm bài của bạn đã được chuyển thẳng tới Mr. Đỗ Tuấn Nam qua Email và hệ thống Zalo Bot điều hành.
             </p>
           </div>
 

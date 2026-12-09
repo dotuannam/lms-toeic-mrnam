@@ -1,8 +1,8 @@
 services:
   - type: web
-    name: toeic-lms-discord-bot
+    name: toeic-lms-zalo-bot
     runtime: node
-    rootDir: discord-bot
+    rootDir: zalo-bot
     buildCommand: npm install
     startCommand: npm start
     plan: free
@@ -10,19 +10,23 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20
-      - key: DISCORD_CLIENT_ID
-        value: 1565928955654181016
-      - key: DISCORD_ADMIN_USER_ID
-        value: 446252613160271882
-      - key: DISCORD_CHANNEL_AUDIT_LOG
-        value: 1565931335808188459
-      - key: DISCORD_CHANNEL_DAILY_REPORTS
-        value: 1565931338228437155
-      - key: DISCORD_CHANNEL_ALERTS
-        value: 1565931340669657209
+      - key: ZALO_BOT_TOKEN
+        sync: false
+      - key: ZALO_ADMIN_CHAT_ID
+        value: 7cfec72fd7613e3f6770
+      - key: ZALO_CHAT_ALERTS
+        value: 7cfec72fd7613e3f6770
+      - key: ZALO_CHAT_DAILY_REPORTS
+        value: 7cfec72fd7613e3f6770
+      - key: ZALO_CHAT_AUDIT_LOG
+        value: 7cfec72fd7613e3f6770
+      - key: ZALO_WEBHOOK_URL
+        value: ""
+      - key: ZALO_WEBHOOK_SECRET
+        sync: false
+      - key: ZALO_GROUP_INVITE_URL
+        value: https://bot.zaloplatforms.com/groups/invite/bot.rCHuRQlR
       - key: FIREBASE_PROJECT_ID
         value: auto-lms-43b1d
       - key: TIMEZONE
         value: Asia/Ho_Chi_Minh
-      - key: DISCORD_BOT_TOKEN
-        sync: false

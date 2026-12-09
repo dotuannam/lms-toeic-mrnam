@@ -293,7 +293,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTabCareer, setActiveTabCareer] = useState(0);
 
-  // Helper: Instantly notify Discord Bot when visitor clicks a Consultation / Placement Test CTA
+  // Helper: Instantly notify Zalo Bot when visitor clicks a Consultation / Placement Test CTA
   const notifyConsultationClick = (buttonLabel, programName = "", selectionSummary = "") => {
     const knownName =
       bookingData.name?.trim() ||
@@ -591,7 +591,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
         createdAt: serverTimestamp(),
         source: "landing_page",
       };
-      // 1. Lưu bản ghi vào Firestore Database (đồng thời bắn tín hiệu dự phòng cho Discord Bot)
+      // 1. Lưu bản ghi vào Firestore Database (đồng thời bắn tín hiệu thời gian thực cho Zalo Bot)
       await addDoc(collection(db, "consultation_bookings"), payload);
       logActivity({
         action: ACTION_TYPES.CONSULTATION_BOOKING,

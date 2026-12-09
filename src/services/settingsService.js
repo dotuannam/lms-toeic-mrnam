@@ -802,30 +802,29 @@ export const saveLandingPageContent = async (contentData) => {
 };
 
 // =========================================================================
-// 8. CẤU HÌNH TÙY BIẾN DISCORD BOT (SYNC REALTIME QUA FIRESTORE - KHÔNG LƯU TOKEN)
+// 8. CẤU HÌNH TÙY BIẾN ZALO BOT (SYNC REALTIME QUA FIRESTORE - KHÔNG LƯU TOKEN)
 // =========================================================================
-const DISCORD_BOT_CONFIG_DOC_ID = "discord_bot_config";
-const LOCAL_DISCORD_BOT_CONFIG_KEY = "lms_discord_bot_config_v1";
+const ZALO_BOT_CONFIG_DOC_ID = "zalo_bot_config";
+const LOCAL_ZALO_BOT_CONFIG_KEY = "lms_zalo_bot_config_v1";
 
-export const DEFAULT_DISCORD_BOT_CONFIG = {
+export const DEFAULT_ZALO_BOT_CONFIG = {
   enabled: true,
-  botServerUrl: "https://toeic-lms-discord-bot.onrender.com",
-  adminUserId: "446252613160271882",
+  botServerUrl: "https://toeic-lms-zalo-bot.onrender.com",
+  botDisplayName: "Bot LMS TOEIC",
+  botAccountName: "bot.rCHuRQlR",
+  groupInviteUrl: "https://bot.zaloplatforms.com/groups/invite/bot.rCHuRQlR",
+  botCreatorUrl: "https://zalo.me/s/botcreator/",
+  adminChatId: "7cfec72fd7613e3f6770",
   enableDirectMessage: true,
-  enableUrgentMention: true,
+  enableUrgentHeader: true,
   customPingPrefix: "Có thông báo học viên mới ngay lúc này!",
   channels: {
-    alerts: "1565931340669657209",
-    auditLog: "1565931335808188459",
-    dailyReports: "1565931338228437155",
-  },
-  presence: {
-    status: "online", // "online" | "idle" | "dnd"
-    activityType: "Watching", // "Watching" | "Playing" | "Listening" | "Competing"
-    activityText: "LMS TOEIC MR.NAM • /logs, /student",
+    alerts: "7cfec72fd7613e3f6770",
+    auditLog: "7cfec72fd7613e3f6770",
+    dailyReports: "7cfec72fd7613e3f6770",
   },
   branding: {
-    footerText: "TOEIC MR.NAM LMS • Quản Trị Thời Gian Thực",
+    footerText: "TOEIC MR.NAM LMS • Quản Trị Thời Gian Thực Qua Zalo",
   },
   toggles: {
     notifyConsultationClick: true,
@@ -846,85 +845,83 @@ export const DEFAULT_DISCORD_BOT_CONFIG = {
     absentCheckIntervalHours: 3,
     absentThreshold: 2,
   },
+  discoveredChats: [],
 };
 
-const mergeDiscordBotConfig = (raw = {}) => ({
-  ...DEFAULT_DISCORD_BOT_CONFIG,
+const mergeZaloBotConfig = (raw = {}) => ({
+  ...DEFAULT_ZALO_BOT_CONFIG,
   ...raw,
   channels: {
-    ...DEFAULT_DISCORD_BOT_CONFIG.channels,
+    ...DEFAULT_ZALO_BOT_CONFIG.channels,
     ...(raw?.channels || {}),
   },
-  presence: {
-    ...DEFAULT_DISCORD_BOT_CONFIG.presence,
-    ...(raw?.presence || {}),
-  },
   branding: {
-    ...DEFAULT_DISCORD_BOT_CONFIG.branding,
+    ...DEFAULT_ZALO_BOT_CONFIG.branding,
     ...(raw?.branding || {}),
   },
   toggles: {
-    ...DEFAULT_DISCORD_BOT_CONFIG.toggles,
+    ...DEFAULT_ZALO_BOT_CONFIG.toggles,
     ...(raw?.toggles || {}),
   },
   schedules: {
-    ...DEFAULT_DISCORD_BOT_CONFIG.schedules,
+    ...DEFAULT_ZALO_BOT_CONFIG.schedules,
     ...(raw?.schedules || {}),
   },
+  discoveredChats: Array.isArray(raw?.discoveredChats) ? raw.discoveredChats : [],
 });
 
-export const getLocalDiscordBotConfig = () => {
+export const getLocalZaloBotConfig = () => {
   try {
-    const saved = localStorage.getItem(LOCAL_DISCORD_BOT_CONFIG_KEY);
-    if (saved) return mergeDiscordBotConfig(JSON.parse(saved));
+    const saved = localStorage.getItem(LOCAL_ZALO_BOT_CONFIG_KEY);
+    if (saved) return mergeZaloBotConfig(JSON.parse(saved));
   } catch (e) {
-    console.warn("Could not read discord bot config from localStorage:", e);
+    console.warn("Could not read Zalo bot config from localStorage:", e);
   }
-  return DEFAULT_DISCORD_BOT_CONFIG;
+  return DEFAULT_ZALO_BOT_CONFIG;
 };
 
-export const setLocalDiscordBotConfig = (cfg) => {
+export const setLocalZaloBotConfig = (cfg) => {
   try {
-    localStorage.setItem(LOCAL_DISCORD_BOT_CONFIG_KEY, JSON.stringify(cfg));
+    localStorage.setItem(LOCAL_ZALO_BOT_CONFIG_KEY, JSON.stringify(cfg));
   } catch (e) {
-    console.warn("Could not write discord bot config to localStorage:", e);
+    console.warn("Could not write Zalo bot config to localStorage:", e);
   }
 };
 
-export const subscribeDiscordBotConfig = (callback) => {
-  const docRef = doc(db, SETTINGS_COLLECTION, DISCORD_BOT_CONFIG_DOC_ID);
-  callback(getLocalDiscordBotConfig());
+export const subscribeZaloBotConfig = (callback) => {
+  const docRef = doc(db, SETTINGS_COLLECTION, ZALO_BOT_CONFIG_DOC_ID);
+  callback(getLocalZaloBotConfig());
 
   return onSnapshot(
     docRef,
     (snap) => {
       if (snap.exists()) {
-        const merged = mergeDiscordBotConfig(snap.data());
-        setLocalDiscordBotConfig(merged);
+        const merged = mergeZaloBotConfig(snap.data());
+        setLocalZaloBotConfig(merged);
         callback(merged);
       } else {
-        callback(getLocalDiscordBotConfig());
+        callback(getLocalZaloBotConfig());
       }
     },
     (err) => {
-      console.warn("Discord bot config subscription warning, fallback to cache:", err);
-      callback(getLocalDiscordBotConfig());
+      console.warn("Zalo bot config subscription warning, fallback to cache:", err);
+      callback(getLocalZaloBotConfig());
     }
   );
 };
 
-export const saveDiscordBotConfig = async (configData) => {
+export const saveZaloBotConfig = async (configData) => {
   const updated = {
-    ...mergeDiscordBotConfig(configData),
+    ...mergeZaloBotConfig(configData),
     updatedAt: new Date().toISOString(),
   };
-  setLocalDiscordBotConfig(updated);
+  setLocalZaloBotConfig(updated);
 
   try {
-    const docRef = doc(db, SETTINGS_COLLECTION, DISCORD_BOT_CONFIG_DOC_ID);
+    const docRef = doc(db, SETTINGS_COLLECTION, ZALO_BOT_CONFIG_DOC_ID);
     await setDoc(docRef, { ...updated, updatedAt: serverTimestamp() }, { merge: true });
   } catch (err) {
-    console.warn("Firestore sync warning for Discord bot config:", err);
+    console.warn("Firestore sync warning for Zalo bot config:", err);
     throw err;
   }
   return updated;

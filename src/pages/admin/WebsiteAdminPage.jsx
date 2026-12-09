@@ -13,7 +13,7 @@ import {
   DEFAULT_LANDING_PAGE_CONTENT,
 } from "../../services/settingsService";
 import { EmailTemplatesPage } from "./EmailTemplatesPage";
-import { DiscordBotAdminPage } from "./DiscordBotAdminPage";
+import { ZaloBotAdminPage } from "./ZaloBotAdminPage";
 import { LandingPageCmsManager } from "../../components/admin/LandingPageCmsManager";
 import { callGasApi } from "../../services/api";
 import { GAS_CODE_TEMPLATE } from "../../services/gasCodeSnippet";
@@ -477,15 +477,15 @@ export const WebsiteAdminPage = ({ initialSubTab = "email-templates" }) => {
 
           <button
             type="button"
-            onClick={() => setActiveSubTab("discord-bot")}
+            onClick={() => setActiveSubTab("zalo-bot")}
             className={`px-4 py-2.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition flex items-center gap-2 ${
-              activeSubTab === "discord-bot"
+              activeSubTab === "zalo-bot"
                 ? "bg-[#c27803] text-white shadow-lg shadow-[#c27803]/30"
                 : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white"
             }`}
           >
-            <span>🤖</span>
-            <span>{lang === "vi" ? "Tùy Biến Discord Bot" : "Discord Bot"}</span>
+            <span>💬</span>
+            <span>{lang === "vi" ? "Tùy Biến Zalo Bot" : "Zalo Bot"}</span>
           </button>
 
           <button
@@ -1749,11 +1749,11 @@ export const WebsiteAdminPage = ({ initialSubTab = "email-templates" }) => {
       )}
 
       {/* ========================================================================= */}
-      {/* 9. SUB-TAB: TÙY BIẾN & ĐIỀU KHIỂN DISCORD BOT                            */}
+      {/* 9. SUB-TAB: TÙY BIẾN & ĐIỀU KHIỂN ZALO BOT                                */}
       {/* ========================================================================= */}
-      {activeSubTab === "discord-bot" && (
+      {activeSubTab === "zalo-bot" && (
         <div className="transition-opacity duration-300">
-          <DiscordBotAdminPage embedded={true} />
+          <ZaloBotAdminPage embedded={true} />
         </div>
       )}
     </div>

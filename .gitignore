@@ -33,10 +33,10 @@ dist-ssr
 *.sw?
 
 # Standalone bots
-discord-bot/node_modules/
-discord-bot/.env
-discord-bot/serviceAccountKey.json
-discord-bot/*.log
+zalo-bot/node_modules/
+zalo-bot/.env
+zalo-bot/serviceAccountKey.json
+zalo-bot/*.log
 
 # Desktop build outputs & cache
 release/

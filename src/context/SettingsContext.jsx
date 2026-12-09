@@ -7,7 +7,7 @@ import {
   subscribeAnnouncementConfig,
   subscribeClassroomRules,
   subscribeLandingPageContent,
-  subscribeDiscordBotConfig,
+  subscribeZaloBotConfig,
   saveCenterConfig,
   saveBankingConfig,
   saveTeachingShifts,
@@ -15,7 +15,7 @@ import {
   saveAnnouncementConfig,
   saveClassroomRules,
   saveLandingPageContent,
-  saveDiscordBotConfig,
+  saveZaloBotConfig,
   DEFAULT_CENTER_CONFIG,
   DEFAULT_BANKING_CONFIG,
   DEFAULT_SHIFTS,
@@ -23,7 +23,7 @@ import {
   DEFAULT_ANNOUNCEMENT_CONFIG,
   DEFAULT_CLASSROOM_RULES,
   DEFAULT_LANDING_PAGE_CONTENT,
-  DEFAULT_DISCORD_BOT_CONFIG,
+  DEFAULT_ZALO_BOT_CONFIG,
   buildDynamicVietQrUrl,
 } from "../services/settingsService";
 
@@ -45,7 +45,7 @@ export const SettingsProvider = ({ children }) => {
   const [announcementConfig, setAnnouncementConfig] = useState(DEFAULT_ANNOUNCEMENT_CONFIG);
   const [classroomRules, setClassroomRules] = useState(DEFAULT_CLASSROOM_RULES);
   const [landingPageContent, setLandingPageContent] = useState(DEFAULT_LANDING_PAGE_CONTENT);
-  const [discordBotConfig, setDiscordBotConfig] = useState(DEFAULT_DISCORD_BOT_CONFIG);
+  const [zaloBotConfig, setZaloBotConfig] = useState(DEFAULT_ZALO_BOT_CONFIG);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -84,9 +84,9 @@ export const SettingsProvider = ({ children }) => {
       if (content) setLandingPageContent(content);
     });
 
-    // 8. Subscribe Discord Bot Customization Config
-    const unsubDiscordBot = subscribeDiscordBotConfig((botCfg) => {
-      if (botCfg) setDiscordBotConfig(botCfg);
+    // 8. Subscribe Zalo Bot Customization Config
+    const unsubZaloBot = subscribeZaloBotConfig((botCfg) => {
+      if (botCfg) setZaloBotConfig(botCfg);
     });
 
     setLoading(false);
@@ -99,7 +99,7 @@ export const SettingsProvider = ({ children }) => {
       unsubAnnouncement();
       unsubRules();
       unsubLanding();
-      unsubDiscordBot();
+      unsubZaloBot();
     };
   }, []);
 
@@ -145,9 +145,9 @@ export const SettingsProvider = ({ children }) => {
     return updated;
   };
 
-  const updateDiscordBot = async (data) => {
-    const updated = await saveDiscordBotConfig(data);
-    setDiscordBotConfig(updated);
+  const updateZaloBot = async (data) => {
+    const updated = await saveZaloBotConfig(data);
+    setZaloBotConfig(updated);
     return updated;
   };
 
@@ -169,7 +169,7 @@ export const SettingsProvider = ({ children }) => {
         announcementConfig,
         classroomRules,
         landingPageContent,
-        discordBotConfig,
+        zaloBotConfig,
         updateCenterConfig: updateCenter,
         updateBankingConfig: updateBanking,
         updateTeachingShifts: updateShifts,
@@ -177,7 +177,7 @@ export const SettingsProvider = ({ children }) => {
         updateAnnouncementConfig: updateAnnouncement,
         updateClassroomRules: updateRules,
         updateLandingPageContent: updateLanding,
-        updateDiscordBotConfig: updateDiscordBot,
+        updateZaloBotConfig: updateZaloBot,
         buildQrUrl,
         loading,
       }}
