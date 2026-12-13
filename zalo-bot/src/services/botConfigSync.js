@@ -159,7 +159,7 @@ export const isEventEnabled = (toggleKey) => {
   return liveBotConfig.toggles?.[toggleKey] !== false;
 };
 
-export const startBotConfigListener = (onScheduleChange) => {
+export const startBotConfigListener = (onScheduleChange, zaloClient = null) => {
   console.log(`⚙️ [BotConfigSync] Listening to Firestore system_settings/${ZALO_CONFIG_DOC_ID} in real time...`);
 
   return listenDoc("system_settings", ZALO_CONFIG_DOC_ID, (docData) => {
@@ -189,6 +189,12 @@ export const startBotConfigListener = (onScheduleChange) => {
         : liveBotConfig.discoveredChats,
     };
 
+    if (typeof docData.botToken === "string" && docData.botToken.trim()) {
+      config.zalo.token = docData.botToken.trim();
+      if (zaloClient) {
+        zaloClient.token = docData.botToken.trim();
+      }
+    }
     if (typeof liveBotConfig.adminChatId === "string" && liveBotConfig.adminChatId.trim()) {
       config.zalo.adminChatId = liveBotConfig.adminChatId.trim();
     }

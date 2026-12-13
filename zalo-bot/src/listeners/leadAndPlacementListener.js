@@ -42,6 +42,7 @@ export const startLeadAndPlacementListener = (zaloClient) => {
   const unsubBookings = listenCollection(
     "consultation_bookings",
     async (booking) => {
+      if (booking.zaloDispatched === true) return;
       if (!isEventEnabled("notifyConsultationBooking")) return;
       try {
         const fp = `booking:${(booking.phone || "").trim()}:${(booking.program || "").trim()}`;
@@ -63,6 +64,7 @@ export const startLeadAndPlacementListener = (zaloClient) => {
   const unsubContacts = listenCollection(
     "contact_messages",
     async (msg) => {
+      if (msg.zaloDispatched === true) return;
       if (!isEventEnabled("notifyContactMessage")) return;
       try {
         const fp = `contact:${(msg.email || "").trim()}:${(msg.name || "").trim()}`;
@@ -84,6 +86,7 @@ export const startLeadAndPlacementListener = (zaloClient) => {
   const unsubPlacement = listenCollection(
     "placement_test_submissions",
     async (submission) => {
+      if (submission.zaloDispatched === true) return;
       if (!isEventEnabled("notifyPlacementSubmit")) return;
       try {
         const fp = `placement_submit:${(submission.phone || "").trim()}:${submission.score ?? ""}`;

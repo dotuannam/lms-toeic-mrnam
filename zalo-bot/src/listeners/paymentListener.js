@@ -14,6 +14,7 @@ export const startPaymentListener = (zaloClient) => {
   return listenCollection(
     "ledger",
     async (txData) => {
+      if (txData.zaloDispatched === true) return;
       if (txData.type !== "income") return;
       if (!isEventEnabled("notifyPaymentIncome")) return;
       const chatId = getLiveBotConfig().channels?.alerts || config.zalo.channels.alerts;

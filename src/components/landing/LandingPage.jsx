@@ -592,7 +592,10 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
         source: "landing_page",
       };
       // 1. Lưu bản ghi vào Firestore Database (đồng thời bắn tín hiệu thời gian thực cho Zalo Bot)
-      await addDoc(collection(db, "consultation_bookings"), payload);
+      await addDoc(collection(db, "consultation_bookings"), {
+        ...payload,
+        zaloDispatched: true,
+      });
       logActivity({
         action: ACTION_TYPES.CONSULTATION_BOOKING,
         resource: "consultation",
@@ -604,6 +607,9 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           email: payload.email,
           program: payload.program,
           notes: payload.notes,
+          quizScore: payload.quizScore,
+          quizMaxScore: payload.quizMaxScore,
+          quizLevel: payload.quizLevel,
         },
       });
 
@@ -713,7 +719,19 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
       await addDoc(collection(db, "contact_messages"), {
         ...contactData,
         status: "unread",
+        zaloDispatched: true,
         createdAt: serverTimestamp(),
+      });
+      logActivity({
+        action: ACTION_TYPES.CONTACT_MESSAGE,
+        resource: "contact",
+        targetName: contactData.name.trim(),
+        details: `Học viên ${contactData.name.trim()} (${contactData.email.trim()}) gửi lời nhắn liên hệ trên trang chủ.`,
+        metadata: {
+          name: contactData.name.trim(),
+          email: contactData.email.trim(),
+          message: contactData.message.trim(),
+        },
       });
       setContactSuccess(true);
       setContactData({ name: "", email: "", message: "" });

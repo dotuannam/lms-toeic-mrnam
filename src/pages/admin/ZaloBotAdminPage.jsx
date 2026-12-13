@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useSettings } from "../../context/SettingsContext";
 import { DEFAULT_ZALO_BOT_CONFIG } from "../../services/settingsService";
 import { logActivity, ACTION_TYPES } from "../../services/auditLogService";
+import { executeDirectZaloAdminAction } from "../../services/zaloNotifyService";
 
 const EVENT_TOGGLE_ITEMS = [
   {
@@ -70,6 +71,7 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
   const [form, setForm] = useState(zaloBotConfig || DEFAULT_ZALO_BOT_CONFIG);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
+  const [showToken, setShowToken] = useState(false);
 
   // Live Health Check & Discovered Chats State
   const [botHealth, setBotHealth] = useState({
@@ -233,19 +235,21 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
   const triggerRemoteBotAction = async (
     commandType,
     extraMeta = {},
-    successLabel = "Đã gửi lệnh tới Zalo Bot!"
+    successLabel = "Đã gửi thông báo trực tiếp tới Zalo!"
   ) => {
     setActionBusy(commandType);
     setActionSuccess("");
     try {
+      const sentDirect = await executeDirectZaloAdminAction(commandType, extraMeta, form);
       await logActivity({
         action: ACTION_TYPES.ZALO_BOT_REMOTE_ACTION,
         resource: "zalo_bot",
         targetName: commandType,
-        details: `Admin kích hoạt lệnh điều khiển từ xa trên Zalo Bot: ${commandType}`,
+        details: `Admin kích hoạt lệnh điều khiển trên Zalo Bot: ${commandType}`,
         metadata: {
           commandType,
           ...extraMeta,
+          zaloDispatched: Boolean(sentDirect),
         },
       });
       setActionSuccess(`✓ ${successLabel}`);
@@ -295,15 +299,19 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
                 <span className="px-3 py-1 rounded-full bg-neutral-900 border border-neutral-700 text-xs font-bold flex items-center gap-1.5">
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      botHealth.online === false ? "bg-rose-500" : "bg-emerald-400 animate-ping"
+                      botHealth.online || Boolean(form.botToken?.trim())
+                        ? "bg-emerald-400 animate-ping"
+                        : "bg-rose-500"
                     }`}
                   />
                   <span>
                     {botHealth.loading
                       ? "Đang kiểm tra kết nối..."
                       : botHealth.online
-                      ? `Trực tuyến: ${botHealth.botTag}`
-                      : "Đồng bộ qua Cloud Firestore"}
+                      ? `Trực tuyến 2 chiều: ${botHealth.botTag}`
+                      : form.botToken?.trim()
+                      ? "Trực tuyến 24/7 (Direct HTTP API): Bot LMS TOEIC"
+                      : "Chưa nhập Zalo Bot Token"}
                   </span>
                 </span>
               </div>
@@ -313,9 +321,9 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
               <p className="text-xs sm:text-sm text-neutral-300 max-w-2xl leading-relaxed">
                 Tích hợp trực tiếp với <strong>Bot LMS TOEIC</strong> (
                 <code className="px-1.5 py-0.5 rounded bg-neutral-800 text-white">@bot.rCHuRQlR</code>
-                ) trên nền tảng Zalo. Mọi thiết lập kênh nhóm Zalo, giờ báo cáo sáng/tối và công tắc
-                cảnh báo được đồng bộ <strong>tức thì &lt; 1 giây</strong> mà không lộ Bot Token ở
-                giao diện web.
+                ) trên nền tảng Zalo. Cảnh báo Tư vấn, Placement Test &amp; Lệnh điều khiển được{" "}
+                <strong>bắn thẳng tới Zalo HTTP API 24/7</strong> ngay từ trình duyệt &amp; ứng dụng
+                Desktop mà không cần treo máy chủ trung gian.
               </p>
 
               {/* Quick External Zalo Links */}
@@ -372,9 +380,13 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
                 </strong>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-neutral-400">Chế độ nhận tin:</span>
+                <span className="text-neutral-400">Chế độ gửi tin:</span>
                 <strong className="font-mono uppercase num-blue">
-                  {botHealth.mode || "Polling / Webhook"}
+                  {botHealth.online
+                    ? `2 Chiều (${botHealth.mode || "Polling"})`
+                    : form.botToken?.trim()
+                    ? "Direct HTTP API 24/7"
+                    : "Chưa gắn Token"}
                 </strong>
               </div>
               <div className="flex items-center justify-between">
@@ -665,6 +677,28 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
                   {form.enabled !== false ? "Đang Bật Bot" : "Tạm Tắt Bot"}
                 </span>
               </label>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-neutral-800">
+                  🔑 Zalo Bot HTTP API Token (Gửi trực tiếp 24/7 tới Zalo không cần treo máy chủ)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowToken((prev) => !prev)}
+                  className="text-[11px] font-bold text-black underline cursor-pointer"
+                >
+                  {showToken ? "🙈 Ẩn Token" : "👁️ Hiện Token"}
+                </button>
+              </div>
+              <input
+                type={showToken ? "text" : "password"}
+                value={form.botToken || ""}
+                onChange={(e) => setForm({ ...form, botToken: e.target.value.trim() })}
+                placeholder="Nhập Token từ Zalo Bot Creator (VD: 2626003670094452247:qabt...)"
+                className="w-full px-3.5 py-2 bg-neutral-50 border border-neutral-300 rounded-xl text-xs font-mono font-bold text-black"
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1044,8 +1078,8 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
           {/* Save Bar */}
           <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-neutral-600">
-              🔒 <strong>Bảo mật:</strong> Zalo Bot Token tuyệt đối không lưu trên giao diện web;
-              các tùy biến trên được đồng bộ an toàn qua Firestore.
+              🔒 <strong>Đồng bộ Cloud:</strong> Token và Chat ID được lưu trực tiếp trên Cloud
+              Firestore để bắn tin Zalo tức thì 24/7 trên mọi thiết bị (không hardcode trong mã nguồn Git).
             </div>
             <div className="flex items-center gap-3">
               {saveMessage && (

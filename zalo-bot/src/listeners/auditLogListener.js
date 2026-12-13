@@ -97,6 +97,12 @@ export const startAuditLogListener = (zaloClient) => {
       try {
         const action = logData.action || "";
         const meta = logData.metadata || {};
+
+        // Skip if already dispatched directly from Browser / Desktop client
+        if (meta.zaloDispatched === true || logData.zaloDispatched === true) {
+          return;
+        }
+
         const liveCfg = getLiveBotConfig();
         const auditChannelId = liveCfg.channels?.auditLog || config.zalo.channels.auditLog;
         const alertChannelId =

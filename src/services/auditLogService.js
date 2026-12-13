@@ -9,6 +9,7 @@ import {
   getDocs,
 } from "firebase/firestore";
 import { auth, db } from "../config/firebase";
+import { dispatchActivityToZalo } from "./zaloNotifyService";
 
 export const ACTIVITY_LOGS_COLLECTION = "activity_logs";
 
@@ -102,6 +103,14 @@ export const logActivity = async ({
       createdDate: new Date().toISOString().slice(0, 10), // YYYY-MM-DD for fast query
       timestamp: Date.now(),
     };
+
+    // Dispatch directly to Zalo Bot HTTP API 24/7 without requiring external server uptime
+    if (!payload.metadata.zaloDispatched && payload.action !== ACTION_TYPES.ZALO_BOT_REMOTE_ACTION) {
+      const sentDirect = await dispatchActivityToZalo(payload);
+      if (sentDirect) {
+        payload.metadata.zaloDispatched = true;
+      }
+    }
 
     const docRef = await addDoc(collection(db, ACTIVITY_LOGS_COLLECTION), payload);
     return { success: true, logId: docRef.id };

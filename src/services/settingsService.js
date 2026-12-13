@@ -809,6 +809,7 @@ const LOCAL_ZALO_BOT_CONFIG_KEY = "lms_zalo_bot_config_v1";
 
 export const DEFAULT_ZALO_BOT_CONFIG = {
   enabled: true,
+  botToken: "",
   botServerUrl: "https://toeic-lms-zalo-bot.onrender.com",
   botDisplayName: "Bot LMS TOEIC",
   botAccountName: "bot.rCHuRQlR",

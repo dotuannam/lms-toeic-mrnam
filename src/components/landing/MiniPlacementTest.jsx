@@ -421,6 +421,7 @@ export const MiniPlacementTest = ({ onSelectConsultation, className = "" }) => {
         submittedAt: serverTimestamp(),
         createdAt: new Date().toISOString(),
         source: "landing_placement_test",
+        zaloDispatched: true,
       }),
 
       // Task B: Write to Firestore 'activity_logs' to trigger Zalo Bot listener

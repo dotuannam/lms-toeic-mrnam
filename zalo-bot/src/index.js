@@ -184,8 +184,8 @@ const bootstrap = async () => {
     process.exit(1);
   }
 
-  // Start Real-time Firestore Config Sync first so live Chat IDs & Schedules are hydrated
-  startBotConfigListener((updatedCfg) => reloadSchedulers(zaloClient, updatedCfg));
+  // Start Real-time Firestore Config Sync first so live Chat IDs, Token & Schedules are hydrated
+  startBotConfigListener((updatedCfg) => reloadSchedulers(zaloClient, updatedCfg), zaloClient);
 
   // Start Real-time LMS Listeners
   startAuditLogListener(zaloClient);
