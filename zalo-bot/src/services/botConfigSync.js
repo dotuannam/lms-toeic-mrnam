@@ -189,10 +189,11 @@ export const startBotConfigListener = (onScheduleChange, zaloClient = null) => {
         : liveBotConfig.discoveredChats,
     };
 
-    if (typeof docData.botToken === "string" && docData.botToken.trim()) {
-      config.zalo.token = docData.botToken.trim();
+    const incomingToken = typeof docData.botToken === "string" ? docData.botToken.trim() : "";
+    if (/^\d{8,}:[A-Za-z0-9_-]{20,}$/.test(incomingToken)) {
+      config.zalo.token = incomingToken;
       if (zaloClient) {
-        zaloClient.token = docData.botToken.trim();
+        zaloClient.token = incomingToken;
       }
     }
     if (typeof liveBotConfig.adminChatId === "string" && liveBotConfig.adminChatId.trim()) {

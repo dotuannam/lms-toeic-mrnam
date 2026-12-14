@@ -806,6 +806,9 @@ export const saveLandingPageContent = async (contentData) => {
 // =========================================================================
 const ZALO_BOT_CONFIG_DOC_ID = "zalo_bot_config";
 const LOCAL_ZALO_BOT_CONFIG_KEY = "lms_zalo_bot_config_v1";
+export const ZALO_BOT_TOKEN_REGEX = /^\d{8,}:[A-Za-z0-9_-]{20,}$/;
+export const isValidZaloBotToken = (token) =>
+  ZALO_BOT_TOKEN_REGEX.test(String(token || "").trim());
 
 export const DEFAULT_ZALO_BOT_CONFIG = {
   enabled: true,
@@ -849,27 +852,32 @@ export const DEFAULT_ZALO_BOT_CONFIG = {
   discoveredChats: [],
 };
 
-const mergeZaloBotConfig = (raw = {}) => ({
-  ...DEFAULT_ZALO_BOT_CONFIG,
-  ...raw,
-  channels: {
-    ...DEFAULT_ZALO_BOT_CONFIG.channels,
-    ...(raw?.channels || {}),
-  },
-  branding: {
-    ...DEFAULT_ZALO_BOT_CONFIG.branding,
-    ...(raw?.branding || {}),
-  },
-  toggles: {
-    ...DEFAULT_ZALO_BOT_CONFIG.toggles,
-    ...(raw?.toggles || {}),
-  },
-  schedules: {
-    ...DEFAULT_ZALO_BOT_CONFIG.schedules,
-    ...(raw?.schedules || {}),
-  },
-  discoveredChats: Array.isArray(raw?.discoveredChats) ? raw.discoveredChats : [],
-});
+const mergeZaloBotConfig = (raw = {}) => {
+  const candidateToken = String(raw?.botToken || "").trim();
+  return {
+    ...DEFAULT_ZALO_BOT_CONFIG,
+    ...raw,
+    // Discard corrupted / browser-autofilled short passwords that do not match numeric_id:secret
+    botToken: isValidZaloBotToken(candidateToken) ? candidateToken : "",
+    channels: {
+      ...DEFAULT_ZALO_BOT_CONFIG.channels,
+      ...(raw?.channels || {}),
+    },
+    branding: {
+      ...DEFAULT_ZALO_BOT_CONFIG.branding,
+      ...(raw?.branding || {}),
+    },
+    toggles: {
+      ...DEFAULT_ZALO_BOT_CONFIG.toggles,
+      ...(raw?.toggles || {}),
+    },
+    schedules: {
+      ...DEFAULT_ZALO_BOT_CONFIG.schedules,
+      ...(raw?.schedules || {}),
+    },
+    discoveredChats: Array.isArray(raw?.discoveredChats) ? raw.discoveredChats : [],
+  };
+};
 
 export const getLocalZaloBotConfig = () => {
   try {
@@ -912,8 +920,19 @@ export const subscribeZaloBotConfig = (callback) => {
 };
 
 export const saveZaloBotConfig = async (configData) => {
+  const rawToken = String(configData?.botToken || "").trim();
+  if (rawToken && !isValidZaloBotToken(rawToken)) {
+    throw new Error(
+      "Zalo Bot Token không đúng định dạng chuẩn (phải có dạng ID_SỐ:CHUỖI_BÍ_MẬT từ Zalo Bot Creator, không phải mật khẩu đăng nhập)!"
+    );
+  }
+
+  // If rawToken was empty, preserve existing valid token from local cache so saving other settings never wipes it accidentally
+  const fallbackValidToken = getLocalZaloBotConfig()?.botToken || "";
+  const effectiveToken = isValidZaloBotToken(rawToken) ? rawToken : fallbackValidToken;
+
   const updated = {
-    ...mergeZaloBotConfig(configData),
+    ...mergeZaloBotConfig({ ...configData, botToken: effectiveToken }),
     updatedAt: new Date().toISOString(),
   };
   setLocalZaloBotConfig(updated);

@@ -13,6 +13,7 @@ import {
   DEFAULT_ZALO_BOT_CONFIG,
   getLocalZaloBotConfig,
   setLocalZaloBotConfig,
+  isValidZaloBotToken,
 } from "./settingsService";
 
 const ZALO_API_BASE = "https://bot-api.zaloplatforms.com";
@@ -129,22 +130,26 @@ let inflightConfigFetch = null;
  * Resolve active Zalo Bot Config (with botToken & chatIds), fetching from Firestore if local cache lacks botToken
  */
 export const resolveActiveZaloConfig = async (overrideCfg = null) => {
-  if (overrideCfg?.botToken?.trim()) {
-    return overrideCfg;
+  if (isValidZaloBotToken(overrideCfg?.botToken)) {
+    return { ...overrideCfg, botToken: overrideCfg.botToken.trim() };
   }
 
   const local = getLocalZaloBotConfig();
-  if (local?.botToken?.trim()) {
-    return overrideCfg ? { ...local, ...overrideCfg, botToken: local.botToken } : local;
+  if (isValidZaloBotToken(local?.botToken)) {
+    return overrideCfg
+      ? { ...local, ...overrideCfg, botToken: local.botToken.trim() }
+      : local;
   }
 
   if (!inflightConfigFetch) {
     inflightConfigFetch = getDoc(doc(db, "system_settings", "zalo_bot_config"))
       .then((snap) => {
         if (snap.exists()) {
+          const snapToken = String(snap.data()?.botToken || "").trim();
           const merged = {
             ...DEFAULT_ZALO_BOT_CONFIG,
             ...snap.data(),
+            botToken: isValidZaloBotToken(snapToken) ? snapToken : "",
             channels: {
               ...DEFAULT_ZALO_BOT_CONFIG.channels,
               ...(snap.data()?.channels || {}),
@@ -174,9 +179,15 @@ export const resolveActiveZaloConfig = async (overrideCfg = null) => {
   }
 
   const fetched = await inflightConfigFetch;
+  const resolvedToken = isValidZaloBotToken(overrideCfg?.botToken)
+    ? overrideCfg.botToken.trim()
+    : isValidZaloBotToken(fetched?.botToken)
+    ? fetched.botToken.trim()
+    : "";
+
   return overrideCfg
-    ? { ...fetched, ...overrideCfg, botToken: overrideCfg.botToken || fetched?.botToken || "" }
-    : fetched;
+    ? { ...fetched, ...overrideCfg, botToken: resolvedToken }
+    : { ...fetched, botToken: resolvedToken };
 };
 
 /**
@@ -185,7 +196,7 @@ export const resolveActiveZaloConfig = async (overrideCfg = null) => {
 export const sendDirectZaloText = async (botToken, chatId, text) => {
   const cleanToken = String(botToken || "").trim();
   const cleanChatId = String(chatId || "").trim();
-  if (!cleanToken || !cleanChatId || !text) return false;
+  if (!isValidZaloBotToken(cleanToken) || !cleanChatId || !text) return false;
 
   const chunks = splitZaloChunks(text, 1900);
   if (chunks.length === 0) return false;
@@ -463,9 +474,9 @@ export const dispatchActivityToZalo = async (logPayload) => {
  */
 export const executeDirectZaloAdminAction = async (commandType, extraMeta = {}, formConfig = null) => {
   const cfg = await resolveActiveZaloConfig(formConfig);
-  if (!cfg?.botToken?.trim()) {
+  if (!isValidZaloBotToken(cfg?.botToken)) {
     throw new Error(
-      "Chưa có Zalo Bot HTTP API Token. Vui lòng nhập Token ở mục 1 và bấm Lưu cấu hình!"
+      "Zalo Bot HTTP API Token chưa hợp lệ (cần định dạng ID_SỐ:CHUỖI_BÍ_MẬT từ Zalo Bot Creator). Vui lòng kiểm tra lại ô Token ở mục 1!"
     );
   }
 

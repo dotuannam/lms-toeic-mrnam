@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useSettings } from "../../context/SettingsContext";
-import { DEFAULT_ZALO_BOT_CONFIG } from "../../services/settingsService";
+import { DEFAULT_ZALO_BOT_CONFIG, isValidZaloBotToken } from "../../services/settingsService";
 import { logActivity, ACTION_TYPES } from "../../services/auditLogService";
 import { executeDirectZaloAdminAction } from "../../services/zaloNotifyService";
 
@@ -299,7 +299,7 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
                 <span className="px-3 py-1 rounded-full bg-neutral-900 border border-neutral-700 text-xs font-bold flex items-center gap-1.5">
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      botHealth.online || Boolean(form.botToken?.trim())
+                      botHealth.online || isValidZaloBotToken(form.botToken)
                         ? "bg-emerald-400 animate-ping"
                         : "bg-rose-500"
                     }`}
@@ -309,9 +309,9 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
                       ? "Đang kiểm tra kết nối..."
                       : botHealth.online
                       ? `Trực tuyến 2 chiều: ${botHealth.botTag}`
-                      : form.botToken?.trim()
+                      : isValidZaloBotToken(form.botToken)
                       ? "Trực tuyến 24/7 (Direct HTTP API): Bot LMS TOEIC"
-                      : "Chưa nhập Zalo Bot Token"}
+                      : "Chưa có Zalo Bot Token hợp lệ"}
                   </span>
                 </span>
               </div>
@@ -384,7 +384,7 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
                 <strong className="font-mono uppercase num-blue">
                   {botHealth.online
                     ? `2 Chiều (${botHealth.mode || "Polling"})`
-                    : form.botToken?.trim()
+                    : isValidZaloBotToken(form.botToken)
                     ? "Direct HTTP API 24/7"
                     : "Chưa gắn Token"}
                 </strong>
@@ -652,7 +652,7 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
       </div>
 
       {/* Main Customization Form */}
-      <form onSubmit={handleSaveConfig} className="space-y-6">
+      <form onSubmit={handleSaveConfig} autoComplete="off" className="space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: Master Switch, Admin Chat ID & Group Chat IDs */}
           <div className="lg:col-span-7 p-6 bg-white rounded-2xl border border-neutral-300 shadow-xs space-y-5">
@@ -680,22 +680,40 @@ export const ZaloBotAdminPage = ({ embedded = false }) => {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                 <label className="block text-xs font-bold text-neutral-800">
                   🔑 Zalo Bot HTTP API Token (Gửi trực tiếp 24/7 tới Zalo không cần treo máy chủ)
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setShowToken((prev) => !prev)}
-                  className="text-[11px] font-bold text-black underline cursor-pointer"
-                >
-                  {showToken ? "🙈 Ẩn Token" : "👁️ Hiện Token"}
-                </button>
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`text-[11px] font-bold ${
+                      isValidZaloBotToken(form.botToken) ? "num-emerald" : "text-rose-600"
+                    }`}
+                  >
+                    {isValidZaloBotToken(form.botToken)
+                      ? `✓ Token hợp lệ (Bot ID: ${form.botToken.split(":")[0]})`
+                      : "⚠ Cần định dạng ID_SỐ:SECRET"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowToken((prev) => !prev)}
+                    className="text-[11px] font-bold text-black underline cursor-pointer"
+                  >
+                    {showToken ? "🙈 Ẩn Token" : "👁️ Hiện Token"}
+                  </button>
+                </div>
               </div>
               <input
-                type={showToken ? "text" : "password"}
+                type="text"
+                name="zalo_http_api_bot_token_field"
+                autoComplete="off"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-form-type="other"
+                spellCheck={false}
                 value={form.botToken || ""}
                 onChange={(e) => setForm({ ...form, botToken: e.target.value.trim() })}
+                style={!showToken && form.botToken ? { WebkitTextSecurity: "disc" } : undefined}
                 placeholder="Nhập Token từ Zalo Bot Creator (VD: 2626003670094452247:qabt...)"
                 className="w-full px-3.5 py-2 bg-neutral-50 border border-neutral-300 rounded-xl text-xs font-mono font-bold text-black"
               />
