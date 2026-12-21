@@ -25,7 +25,8 @@ import {
 
 export const FinancePage = () => {
   const { t, lang } = useLanguage();
-  const { bankingConfig, buildQrUrl } = useSettings();
+  const { bankingConfig, buildQrUrl, enrollmentSlotsConfig } = useSettings();
+  const slotClasses = enrollmentSlotsConfig?.classes || [];
 
   // Subtab: "pos" | "pricing" | "referrals" | "tuition" | "ledger" | "profit_loss"
   const [activeSubTab, setActiveSubTab] = useState("pos");
@@ -57,6 +58,7 @@ export const FinancePage = () => {
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("bank_transfer");
   const [paymentNote, setPaymentNote] = useState("");
+  const [paymentTargetSlotId, setPaymentTargetSlotId] = useState("auto");
   const [submittingPayment, setSubmittingPayment] = useState(false);
 
   // Ledger New Tx Modal
@@ -85,6 +87,9 @@ export const FinancePage = () => {
   const [posTierId, setPosTierId] = useState("");
   const [posPkgId, setPosPkgId] = useState("std");
   const [posPaymentMethod, setPosPaymentMethod] = useState("bank_transfer");
+  const [posCollectionMode, setPosCollectionMode] = useState("full"); // "full" | "deposit"
+  const [posDepositAmount, setPosDepositAmount] = useState(500000);
+  const [posTargetSlotId, setPosTargetSlotId] = useState("auto");
   const [posNote, setPosNote] = useState("");
 
   // Referral at POS
@@ -219,25 +224,40 @@ export const FinancePage = () => {
     const tierDiscount = Math.max(0, originalPrice - pkgPrice);
     const referralDiscount = posHasReferral ? Number(posReferral.newStudentDiscount || 0) : 0;
     const finalAmount = Math.max(0, originalPrice - tierDiscount - referralDiscount);
+    const effectiveCollectAmount =
+      posCollectionMode === "deposit"
+        ? Math.max(0, Math.min(finalAmount, Number(posDepositAmount) || 0))
+        : finalAmount;
+    const remainingAfterPos = Math.max(0, finalAmount - effectiveCollectAmount);
 
     return {
       originalPrice,
       tierDiscount,
       referralDiscount,
       finalAmount,
+      effectiveCollectAmount,
+      remainingAfterPos,
     };
-  }, [selectedTier, selectedPackage, posHasReferral, posReferral]);
+  }, [selectedTier, selectedPackage, posHasReferral, posReferral, posCollectionMode, posDepositAmount]);
 
   // Generate dynamic VietQR for POS
   const posQrUrl = useMemo(() => {
-    const amount = posCalculations.finalAmount;
+    const amount = posCalculations.effectiveCollectAmount;
     const targetStudentId = posMode === "existing" ? posStudentId : posNewStudent.studentId;
-    const desc = `HP ${targetStudentId || "HV"} POS`.slice(0, 50);
+    const prefix = posCollectionMode === "deposit" ? "COC" : "HP";
+    const desc = `${prefix} ${targetStudentId || "HV"} POS`.slice(0, 50);
 
     return buildQrUrl
       ? buildQrUrl({ amount, transferDescription: desc })
       : buildVietQrUrl({ amount, transferDescription: desc });
-  }, [posCalculations.finalAmount, posMode, posStudentId, posNewStudent.studentId, buildQrUrl]);
+  }, [
+    posCalculations.effectiveCollectAmount,
+    posCollectionMode,
+    posMode,
+    posStudentId,
+    posNewStudent.studentId,
+    buildQrUrl,
+  ]);
 
   // ==========================================
   // HANDLERS: POS SALE SUBMIT
@@ -267,6 +287,7 @@ export const FinancePage = () => {
       studentName: effectiveStudent?.fullName || effectiveStudent?.name || "Học viên",
       studentPhone: effectiveStudent?.phone || "",
       studentEmail: effectiveStudent?.email || "",
+      isNewStudent: posMode === "new",
       classId: posClassId,
       className: cls ? `${cls.code} - ${cls.name}` : posClassId,
       tierId: selectedTier?.id,
@@ -277,10 +298,15 @@ export const FinancePage = () => {
       tierDiscount: posCalculations.tierDiscount,
       referralDiscount: posCalculations.referralDiscount,
       finalAmount: posCalculations.finalAmount,
-      paidAmount: posCalculations.finalAmount, // Thu đủ tại POS
+      paidAmount: posCalculations.effectiveCollectAmount,
       paymentMethod: posPaymentMethod,
       receivedBy: "Admin POS",
-      note: posNote,
+      targetSlotId: posTargetSlotId || "auto",
+      note:
+        posNote ||
+        (posCollectionMode === "deposit"
+          ? "Xác nhận thu tiền cọc giữ suất tại POS"
+          : "Hoàn tất học phí tại POS"),
     };
 
     if (posHasReferral) {
@@ -365,6 +391,8 @@ export const FinancePage = () => {
   const openPayment = (t) => {
     setPaymentTarget(t);
     setPaymentAmount(t.debtAmount ? t.debtAmount.toString() : "0");
+    setPaymentNote("");
+    setPaymentTargetSlotId("auto");
     setShowPaymentModal(true);
   };
 
@@ -383,6 +411,7 @@ export const FinancePage = () => {
         paymentMethod,
         note: paymentNote,
         receivedBy: "Admin",
+        targetSlotId: paymentTargetSlotId || "auto",
       });
 
       setShowPaymentModal(false);
@@ -479,6 +508,38 @@ export const FinancePage = () => {
 
   return (
     <div className="space-y-6">
+      {/* Thanh Live Suất Trống Khai Giảng Tháng 01/2027 Trên Landing Page */}
+      {slotClasses.length > 0 && (
+        <div className="p-3.5 bg-white border border-amber-900/15 rounded-2xl shadow-2xs flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded bg-black text-white font-black text-[10px] uppercase">
+              Landing Page Live
+            </span>
+            <span className="font-bold text-slate-800">
+              {enrollmentSlotsConfig?.campaignTitle ||
+                "Đếm suất trống của lớp khai giảng tháng 01/2027"}
+              :
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {slotClasses.map((sc) => (
+              <span
+                key={sc.id}
+                className={`px-2.5 py-1 rounded-xl border font-bold text-[11px] ${
+                  sc.remainingSlots === 0
+                    ? "bg-rose-50 text-rose-700 border-rose-200"
+                    : sc.remainingSlots <= 3
+                    ? "bg-amber-50 text-amber-800 border-amber-200"
+                    : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                }`}
+              >
+                {sc.name}: <strong className="font-mono">Còn {sc.remainingSlots}/{sc.maxSlots} suất</strong>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ========================================== */}
       {/* SUBTAB NAVIGATION (Vàng đất #c27803 chủ đạo) */}
       {/* ========================================== */}
@@ -1072,11 +1133,93 @@ export const FinancePage = () => {
                     </button>
                   </div>
 
+                  {/* Chế độ Thu Học Phí POS: Hoàn tất 100% vs Thu tiền cọc giữ suất */}
+                  <div className="p-3.5 bg-amber-50/70 rounded-xl border border-amber-200 space-y-3">
+                    <span className="block text-xs font-bold text-amber-950 uppercase tracking-wider">
+                      Hình thức ghi nhận thu tiền:
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPosCollectionMode("full")}
+                        className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                          posCollectionMode === "full"
+                            ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        ✅ Hoàn tất học phí (100%)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPosCollectionMode("deposit")}
+                        className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                          posCollectionMode === "deposit"
+                            ? "bg-[#c27803] text-white border-[#c27803] shadow-sm"
+                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        💰 Xác nhận thu tiền cọc (Giữ suất)
+                      </button>
+                    </div>
+
+                    {posCollectionMode === "deposit" && (
+                      <div className="space-y-2 pt-1">
+                        <label className="block text-xs font-bold text-amber-950">
+                          Số tiền cọc thực thu tại POS (VNĐ):
+                        </label>
+                        <input
+                          type="number"
+                          min="10000"
+                          step="50000"
+                          value={posDepositAmount}
+                          onChange={(e) => setPosDepositAmount(Number(e.target.value) || 0)}
+                          className="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm font-mono font-black text-[#c27803]"
+                        />
+                        <div className="flex flex-wrap gap-1.5">
+                          {[300000, 500000, 1000000, 1500000].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setPosDepositAmount(preset)}
+                              className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-[11px] font-mono font-bold text-amber-900 cursor-pointer"
+                            >
+                              {preset.toLocaleString("vi-VN")}₫
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {slotClasses.length > 0 && (
+                    <div className="p-3 bg-slate-900 text-white rounded-xl space-y-1.5">
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                        🎯 Tự động trừ suất trống khai giảng ({enrollmentSlotsConfig?.intakeMonth || "01/2027"})
+                      </label>
+                      <select
+                        value={posTargetSlotId || "auto"}
+                        onChange={(e) => setPosTargetSlotId(e.target.value)}
+                        className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-xs font-bold text-white"
+                      >
+                        <option value="auto">
+                          ⚡ Tự động theo lớp liên kết / lớp khai giảng mặc định
+                        </option>
+                        {slotClasses.map((sc) => (
+                          <option key={sc.id} value={sc.id}>
+                            {sc.name} — Đang còn {sc.remainingSlots}/{sc.maxSlots} suất
+                          </option>
+                        ))}
+                        <option value="none">⏸ Không trừ suất trống</option>
+                      </select>
+                    </div>
+                  )}
+
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Ghi chú phiếu thu:</label>
                     <input
                       type="text"
-                      placeholder="VD: Học viên đóng đủ 1 lần tại quầy, tặng kèm balo..."
+                      placeholder="VD: Học viên đóng cọc giữ suất T01/2027 hoặc đóng đủ 1 lần..."
                       value={posNote}
                       onChange={(e) => setPosNote(e.target.value)}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800"
@@ -1086,7 +1229,7 @@ export const FinancePage = () => {
                   <button
                     type="submit"
                     disabled={posSubmitting}
-                    className="w-full py-3.5 bg-gradient-to-r from-[#c27803] to-[#92400e] text-white font-heading font-bold text-sm uppercase tracking-wider rounded-xl shadow-lg hover:shadow-xl hover:from-[#d97706] hover:to-[#78350f] active:scale-[0.99] transition disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full py-3.5 bg-gradient-to-r from-[#c27803] to-[#92400e] text-white font-heading font-bold text-sm uppercase tracking-wider rounded-xl shadow-lg hover:shadow-xl hover:from-[#d97706] hover:to-[#78350f] active:scale-[0.99] transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {posSubmitting ? (
                       <>
@@ -1098,8 +1241,12 @@ export const FinancePage = () => {
                         <span>🧾</span>
                         <span>
                           {lang === "vi"
-                            ? `Xác Nhận Thu ${posCalculations.finalAmount.toLocaleString("vi-VN")} ₫ & Tạo Phiếu POS`
-                            : `Confirm Payment ${posCalculations.finalAmount.toLocaleString()} VND`}
+                            ? `${
+                                posCollectionMode === "deposit"
+                                  ? "Xác Nhận Thu Tiền Cọc"
+                                  : "Hoàn Tất Thu Học Phí"
+                              } ${posCalculations.effectiveCollectAmount.toLocaleString("vi-VN")} ₫`
+                            : `Confirm Payment ${posCalculations.effectiveCollectAmount.toLocaleString()} VND`}
                         </span>
                       </>
                     )}
@@ -1162,15 +1309,21 @@ export const FinancePage = () => {
 
                   <div className="pt-3 border-t border-slate-200 flex justify-between items-baseline">
                     <span className="text-sm font-heading font-bold text-slate-900 uppercase">
-                      Tổng thực thu:
+                      {posCollectionMode === "deposit" ? "Tiền cọc thực thu:" : "Tổng thực thu:"}
                     </span>
                     <div className="text-right">
                       <div className="text-2xl font-bold font-heading text-[#c27803]">
-                        {posCalculations.finalAmount.toLocaleString("vi-VN")} ₫
+                        {posCalculations.effectiveCollectAmount.toLocaleString("vi-VN")} ₫
                       </div>
-                      <span className="text-[10px] text-slate-400">
-                        (Đã bao gồm VAT & tài liệu học tập)
-                      </span>
+                      {posCollectionMode === "deposit" ? (
+                        <span className="text-[10px] font-bold text-rose-600">
+                          (Học phí còn lại sau cọc: {posCalculations.remainingAfterPos.toLocaleString("vi-VN")} ₫)
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-slate-400">
+                          (Đã bao gồm VAT & tài liệu học tập)
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1208,6 +1361,15 @@ export const FinancePage = () => {
                       <p>• Học viên: <strong>{posCompletedReceipt.studentName}</strong></p>
                       <p>• Số tiền: <strong>{posCompletedReceipt.finalAmount?.toLocaleString("vi-VN")} ₫</strong></p>
                       <p>• Đã ghi tự động vào <strong>Sổ quỹ Ledger</strong> và <strong>Công nợ Học phí</strong>.</p>
+                      {posCompletedReceipt.slotDeductionResult?.deducted && (
+                        <p className="font-bold text-amber-800">
+                          • 🎯 Đã tự động cập nhật Landing Page ({posCompletedReceipt.slotDeductionResult.slot?.name}):{" "}
+                          <strong>
+                            Còn {posCompletedReceipt.slotDeductionResult.slot?.remainingSlots}/
+                            {posCompletedReceipt.slotDeductionResult.slot?.maxSlots} suất
+                          </strong>
+                        </p>
+                      )}
                       {posCompletedReceipt.referral && (
                         <p>
                           • Đã ghi nhận hoa hồng Referral:{" "}
@@ -2518,7 +2680,60 @@ export const FinancePage = () => {
                   onChange={(e) => setPaymentAmount(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-[#c27803]"
                 />
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentAmount("500000");
+                      setPaymentNote("Xác nhận thu tiền cọc giữ suất");
+                    }}
+                    className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 font-bold text-[11px] text-amber-900 cursor-pointer"
+                  >
+                    💰 Thu cọc 500k
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentAmount("1000000");
+                      setPaymentNote("Xác nhận thu tiền cọc giữ suất");
+                    }}
+                    className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 font-bold text-[11px] text-amber-900 cursor-pointer"
+                  >
+                    💰 Thu cọc 1.000k
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentAmount(String(paymentTarget.debtAmount || 0));
+                      setPaymentNote("Xác nhận hoàn tất 100% học phí");
+                    }}
+                    className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 font-bold text-[11px] text-emerald-800 cursor-pointer"
+                  >
+                    ✅ Hoàn tất 100%
+                  </button>
+                </div>
               </div>
+
+              {slotClasses.length > 0 && (
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    🎯 Cập nhật đếm suất trống Landing Page ({enrollmentSlotsConfig?.intakeMonth || "01/2027"}):
+                  </label>
+                  <select
+                    value={paymentTargetSlotId}
+                    onChange={(e) => setPaymentTargetSlotId(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"
+                  >
+                    <option value="auto">⚡ Tự động trừ 1 suất (chống trừ trùng HV)</option>
+                    {slotClasses.map((sc) => (
+                      <option key={sc.id} value={sc.id}>
+                        {sc.name} — Còn {sc.remainingSlots}/{sc.maxSlots} suất
+                      </option>
+                    ))}
+                    <option value="none">⏸ Không trừ suất trống</option>
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Phương thức:</label>

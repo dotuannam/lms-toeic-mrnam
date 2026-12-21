@@ -6,6 +6,7 @@ export const LandingPageCmsManager = ({
   onSave,
   saving = false,
   saveSuccess = false,
+  onOpenEnrollmentSlots,
 }) => {
   const [formData, setFormData] = useState(content || DEFAULT_LANDING_PAGE_CONTENT);
   const [activeTab, setActiveTab] = useState("hero");
@@ -109,6 +110,20 @@ export const LandingPageCmsManager = ({
       </div>
 
       {/* 2. NAVIGATION SUB-TABS */}
+      {onOpenEnrollmentSlots && (
+        <div className="px-6 py-3 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="text-amber-950 font-medium">
+            🎯 <strong>Mới:</strong> Cấu hình <strong>Đếm suất trống lớp khai giảng tháng 01/2027 (Còn X/10 suất)</strong> &amp; chuyển đổi <strong>Biểu phí Phương án 1 (01/01/2027)</strong>.
+          </div>
+          <button
+            type="button"
+            onClick={onOpenEnrollmentSlots}
+            className="px-3.5 py-1.5 rounded-xl bg-black hover:bg-neutral-800 text-white font-bold transition cursor-pointer shrink-0"
+          >
+            Mở Quản Lý Suất Khai Giảng &amp; Biểu Phí 2027 →
+          </button>
+        </div>
+      )}
       <div className="p-4 bg-stone-100/70 border-b border-stone-200 overflow-x-auto">
         <div className="flex items-center gap-1.5 min-w-max">
           {[

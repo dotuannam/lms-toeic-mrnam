@@ -1,18 +1,88 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model & Access Control Overview
+// ===============================================================
+//
+// 1. users/{userId}
+//    - Authenticated user profile & role mapping ('superadmin', 'admin', 'consultant', 'instructor', 'student').
+//    - Owner can read/write own profile; Staff/Admin has full access.
+//
+// 2. classes/{classId}, students/{studentId}, attendance_sessions/{sessionId},
+//    scores/{scoreId}, tuitions/{tuitionId}, student_notifications/{notificationId},
+//    learning_resources/{resourceId}, tuition_pricing_tiers/{tierId}, vocab_words/{wordId}
+//    - Authenticated users can read; Staff/Admin (`isAdmin()`) can create/update/delete.
+//
+// 3. classroom_grades/{gradeId}, vocab_learning_history/{historyId}, vocab_game_sessions/{sessionId}
+//    - Authenticated students/staff can read and record validated study/sync progress; Staff/Admin has full management access.
+//
+// 4. ledger/{txId}, ledger_summaries/{summaryId}, referrals/{referralId},
+//    pos_receipts/{receiptId}, bank_webhook_logs/{webhookId}, system_reports/{reportId}
+//    - Confidential internal accounting, POS billing, referrals, and reports: Staff/Admin (`isAdmin()`) ONLY.
+//
+// 5. system_settings/{settingId}
+//    - Public Display Configs (unauthenticated `get` allowed ONLY on these 4 documents):
+//        * system_settings/enrollment_slots      (live opening class slot counts & post-countdown pricing mode)
+//        * system_settings/landing_page_content  (public portfolio/course content)
+//        * system_settings/center_config         (public center branding & contact info)
+//        * system_settings/global_announcement   (top announcement banner)
+//    - Internal/Sensitive Configs (`gas_config`, `zalo_bot_config`, `banking_config`,
+//      `teaching_shifts`, `classroom_rules`, `email_templates`, `vocab_game_settings`,
+//      `bank_webhook_config`, and any nested subpaths):
+//        * NOT publicly readable (`allow read: if isAuthenticated()`).
+//    - Writes (`create`, `update`, `delete`) to ALL `system_settings` documents: Staff/Admin (`isAdmin()`) ONLY.
+//
+// 6. staff/{staffId}
+//    - Authenticated users can read (for role resolution on sign-in); ONLY Super Admin can write/delete.
+//
+// 7. Public Landing Page Lead & Placement Collections:
+//    - consultation_bookings/{bookingId}
+//      Fields: name, phone, email, program, notes, contactMethod, quizScore, quizMaxScore,
+//              quizLevel, status ('pending'), createdAt (timestamp), source, zaloDispatched
+//    - contact_messages/{messageId}
+//      Fields: name, email, phone, subject, message, status ('unread'), zaloDispatched, createdAt (timestamp), source
+//    - placement_test_submissions/{submissionId}
+//      Fields: candidateName, phone, email, targetGoal, score, totalQuestions, percentage,
+//              tier, recommendedCourse, results (list), timeSpentSeconds, submittedAt (timestamp),
+//              createdAt, source, zaloDispatched
+//    - Public visitors may `create` strictly validated documents; ONLY Staff/Admin (`isAdmin()`) may `read, update, delete`.
+//
+// 8. activity_logs/{logId}
+//    - Immutable audit trail (`allow update, delete: if false`).
+//    - Authenticated users may create valid audit logs; unauthenticated Landing Page visitors may ONLY create
+//      strictly validated lead/placement click & submission logs (`CONSULTATION_CLICK`, `CONSULTATION_BOOKING`,
+//      `CONTACT_MESSAGE`, `PLACEMENT_TEST_OPEN`, `PLACEMENT_TEST_START`, `PLACEMENT_TEST_SUBMISSION`).
+//    - Read access restricted to Staff/Admin (`isAdmin()`).
+//
+// 9. class_feedbacks/{feedbackId}
+//    - Authenticated students can create strictly anonymous class feedback (no PII fields allowed);
+//      Staff/Admin (`isAdmin()`) can read/update/delete.
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper function: Check if user is authenticated
+
+    // ===============================================================
+    // Core Auth & RBAC Helper Functions
+    // ===============================================================
+
+    // Check if user is authenticated
     function isAuthenticated() {
       return request.auth != null;
     }
-    
-    // Helper function: Check if user is Super Admin
+
+    // Check if user owns a user-scoped document
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if user is Super Admin
     function isSuperAdmin() {
       return isAuthenticated() && request.auth.token.email == 'dotuannamwork2809@gmail.com';
     }
 
-    // Helper function: Check if user is Staff (Admin, Consultant, Instructor)
+    // Check if user is Staff (Admin, Super Admin, Consultant, Instructor)
     function isStaff() {
       return isAuthenticated() && (
         isSuperAdmin() ||
@@ -21,15 +91,184 @@ service cloud.firestore {
       );
     }
 
-    // Helper function: Check if user is an Admin
+    // Check if user has Admin/Staff operational privileges
     function isAdmin() {
       return isStaff();
     }
 
+    // Check if a system_settings document ID is one of the 4 public Landing Page display configs
+    function isPublicSystemSetting(settingId) {
+      return settingId in [
+        'enrollment_slots',
+        'landing_page_content',
+        'center_config',
+        'global_announcement'
+      ];
+    }
+
+    // ===============================================================
+    // Schema & Payload Validation Helper Functions
+    // ===============================================================
+
+    function hasRequiredFields(data, fields) {
+      return data is map && data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data is map && data.keys().hasOnly(fields);
+    }
+
+    // Validate public Consultation Booking creation from Landing Page
+    function isValidConsultationBookingCreate(data) {
+      return hasRequiredFields(data, ['name', 'phone', 'email', 'status', 'createdAt'])
+        && hasOnlyAllowedFields(data, [
+          'name', 'phone', 'email', 'program', 'notes', 'contactMethod',
+          'quizScore', 'quizMaxScore', 'quizLevel', 'status',
+          'createdAt', 'source', 'zaloDispatched'
+        ])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 254
+        && (!('program' in data) || data.program == null || (data.program is string && data.program.size() <= 300))
+        && (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 5000))
+        && (!('contactMethod' in data) || (data.contactMethod is string && data.contactMethod.size() <= 50))
+        && (!('quizScore' in data) || data.quizScore == null || (data.quizScore is number && data.quizScore >= 0 && data.quizScore <= 1000))
+        && (!('quizMaxScore' in data) || data.quizMaxScore == null || (data.quizMaxScore is number && data.quizMaxScore >= 0 && data.quizMaxScore <= 1000))
+        && (!('quizLevel' in data) || data.quizLevel == null || (data.quizLevel is string && data.quizLevel.size() <= 200))
+        && data.status == 'pending'
+        && data.createdAt is timestamp
+        && (!('source' in data) || (data.source is string && data.source.size() <= 100))
+        && (!('zaloDispatched' in data) || data.zaloDispatched is bool);
+    }
+
+    // Validate public Contact Message creation from Landing Page
+    function isValidContactMessageCreate(data) {
+      return hasRequiredFields(data, ['name', 'email', 'message', 'status', 'createdAt'])
+        && hasOnlyAllowedFields(data, [
+          'name', 'email', 'phone', 'subject', 'message',
+          'status', 'zaloDispatched', 'createdAt', 'source'
+        ])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 254
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 5000
+        && (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 40))
+        && (!('subject' in data) || data.subject == null || (data.subject is string && data.subject.size() <= 300))
+        && (!('source' in data) || (data.source is string && data.source.size() <= 100))
+        && data.status == 'unread'
+        && (!('zaloDispatched' in data) || data.zaloDispatched is bool)
+        && data.createdAt is timestamp;
+    }
+
+    // Validate public Mini Placement Test Submission creation from Landing Page
+    function isValidPlacementSubmissionCreate(data) {
+      return hasRequiredFields(data, [
+          'candidateName', 'phone', 'email', 'score',
+          'totalQuestions', 'percentage', 'results', 'submittedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'candidateName', 'phone', 'email', 'targetGoal',
+          'score', 'totalQuestions', 'percentage', 'tier',
+          'recommendedCourse', 'results', 'timeSpentSeconds',
+          'submittedAt', 'createdAt', 'source', 'zaloDispatched'
+        ])
+        && data.candidateName is string && data.candidateName.size() > 0 && data.candidateName.size() <= 200
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 254
+        && (!('targetGoal' in data) || data.targetGoal == null || (data.targetGoal is string && data.targetGoal.size() <= 200))
+        && data.score is number && data.score >= 0 && data.score <= 200
+        && data.totalQuestions is number && data.totalQuestions > 0 && data.totalQuestions <= 200
+        && data.percentage is number && data.percentage >= 0 && data.percentage <= 100
+        && (!('tier' in data) || data.tier == null || (data.tier is string && data.tier.size() <= 200))
+        && (!('recommendedCourse' in data) || data.recommendedCourse == null || (data.recommendedCourse is string && data.recommendedCourse.size() <= 300))
+        && data.results is list && data.results.size() <= 200
+        && (!('timeSpentSeconds' in data) || (data.timeSpentSeconds is number && data.timeSpentSeconds >= 0 && data.timeSpentSeconds <= 86400))
+        && data.submittedAt is timestamp
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 60) || data.createdAt is timestamp)
+        && (!('source' in data) || (data.source is string && data.source.size() <= 100))
+        && (!('zaloDispatched' in data) || data.zaloDispatched is bool);
+    }
+
+    // Validate Activity Log structure (shared by authenticated audit logs and public lead/placement events)
+    function isValidActivityLogShape(data) {
+      return hasRequiredFields(data, ['action', 'resource', 'createdAt'])
+        && hasOnlyAllowedFields(data, [
+          'action', 'resource', 'targetId', 'targetName', 'details',
+          'actor', 'metadata', 'createdAt', 'createdDate', 'timestamp'
+        ])
+        && data.action is string && data.action.size() > 0 && data.action.size() <= 100
+        && data.resource is string && data.resource.size() > 0 && data.resource.size() <= 100
+        && (!('targetId' in data) || data.targetId == null || (data.targetId is string && data.targetId.size() <= 200))
+        && (!('targetName' in data) || (data.targetName is string && data.targetName.size() <= 300))
+        && (!('details' in data) || (data.details is string && data.details.size() <= 5000))
+        && (!('actor' in data) || (data.actor is map && data.actor.keys().size() <= 10))
+        && (!('metadata' in data) || (data.metadata is map && data.metadata.keys().size() <= 40))
+        && data.createdAt is timestamp
+        && (!('createdDate' in data) || (data.createdDate is string && data.createdDate.size() <= 20))
+        && (!('timestamp' in data) || data.timestamp is number);
+    }
+
+    // Validate unauthenticated public Landing Page lead/placement events from logActivity / logDebouncedPublicEvent
+    function isValidPublicActivityLogCreate(data) {
+      return isValidActivityLogShape(data)
+        && data.action in [
+          'CONSULTATION_CLICK',
+          'CONSULTATION_BOOKING',
+          'CONTACT_MESSAGE',
+          'PLACEMENT_TEST_OPEN',
+          'PLACEMENT_TEST_START',
+          'PLACEMENT_TEST_SUBMISSION'
+        ]
+        && data.resource in ['consultation', 'contact', 'placement_test'];
+    }
+
+    // Validate student vocabulary learning history & personal notes
+    function isValidVocabHistoryWrite(data) {
+      return hasRequiredFields(data, ['studentId', 'wordId'])
+        && hasOnlyAllowedFields(data, [
+          'studentId', 'wordId', 'word', 'note', 'noteUpdatedAt',
+          'status', 'reviewCount', 'lastReviewedAt', 'createdAt'
+        ])
+        && data.studentId is string && data.studentId.size() > 0 && data.studentId.size() <= 120
+        && data.wordId is string && data.wordId.size() > 0 && data.wordId.size() <= 120
+        && (!('word' in data) || (data.word is string && data.word.size() <= 200))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 2000))
+        && (!('noteUpdatedAt' in data) || (data.noteUpdatedAt is string && data.noteUpdatedAt.size() <= 60))
+        && (!('status' in data) || data.status in ['mastered', 'review'])
+        && (!('reviewCount' in data) || (data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 100000))
+        && (!('lastReviewedAt' in data) || (data.lastReviewedAt is string && data.lastReviewedAt.size() <= 60))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 60));
+    }
+
+    // Validate student vocabulary game session completion
+    function isValidVocabGameSessionCreate(data) {
+      return hasRequiredFields(data, ['sessionId', 'studentId', 'gameType', 'score', 'playedAt'])
+        && hasOnlyAllowedFields(data, [
+          'sessionId', 'studentId', 'studentName', 'studentEmail', 'classId',
+          'gameType', 'score', 'correctCount', 'totalQuestions',
+          'accuracy', 'durationSeconds', 'playedAt'
+        ])
+        && data.sessionId is string && data.sessionId.size() > 0 && data.sessionId.size() <= 120
+        && data.studentId is string && data.studentId.size() > 0 && data.studentId.size() <= 120
+        && (!('studentName' in data) || (data.studentName is string && data.studentName.size() <= 200))
+        && (!('studentEmail' in data) || (data.studentEmail is string && data.studentEmail.size() <= 254))
+        && (!('classId' in data) || (data.classId is string && data.classId.size() <= 120))
+        && data.gameType is string && data.gameType.size() > 0 && data.gameType.size() <= 50
+        && data.score is number && data.score >= 0 && data.score <= 1000000
+        && (!('correctCount' in data) || (data.correctCount is number && data.correctCount >= 0 && data.correctCount <= 1000))
+        && (!('totalQuestions' in data) || (data.totalQuestions is number && data.totalQuestions >= 0 && data.totalQuestions <= 1000))
+        && (!('accuracy' in data) || (data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100))
+        && (!('durationSeconds' in data) || (data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400))
+        && data.playedAt is string && data.playedAt.size() <= 60;
+    }
+
+    // ===============================================================
+    // Collection Security Rules
+    // ===============================================================
+
     // 1. Users collection: User can read/write their own profile; Admin has full access
     match /users/{userId} {
-      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
-      allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) || isAdmin();
     }
 
     // 2. Classes collection: Authenticated users can read classes; Only Admin can create/edit/delete
@@ -38,7 +277,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 3. Students collection: Admin has full access; Student can read their profile
+    // 3. Students collection: Admin has full access; Authenticated users can read student records
     match /students/{studentId} {
       allow read: if isAuthenticated();
       allow write: if isAdmin();
@@ -50,23 +289,46 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 5. Scores collection: Admin has full access; Students can read their own scores
+    // 5. Scores & Google Classroom Synced Grades: Admin has full access; Students can read scores & sync Classroom grades
     match /scores/{scoreId} {
       allow read: if isAuthenticated();
       allow write: if isAdmin();
     }
+    match /classroom_grades/{gradeId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() || (
+        isAuthenticated()
+        && request.resource.data.studentId is string
+        && request.resource.data.studentId.size() > 0
+        && request.resource.data.studentId.size() <= 120
+      );
+      allow delete: if isAdmin();
+    }
 
-    // 6. Tuitions collection: Admin has full access; Students can read their own tuition
+    // 6. Tuitions & Standard Pricing Tiers: Admin has full access; Authenticated users can read
     match /tuitions/{tuitionId} {
       allow read: if isAuthenticated();
       allow write: if isAdmin();
     }
+    match /tuition_pricing_tiers/{tierId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
 
-    // 7. Ledger & Summaries: ADMIN ONLY (Confidential internal accounting)
+    // 7. Confidential Accounting, Ledger, POS Receipts, Referrals & Bank Webhooks: ADMIN ONLY
     match /ledger/{txId} {
       allow read, write: if isAdmin();
     }
     match /ledger_summaries/{summaryId} {
+      allow read, write: if isAdmin();
+    }
+    match /referrals/{referralId} {
+      allow read, write: if isAdmin();
+    }
+    match /pos_receipts/{receiptId} {
+      allow read, write: if isAdmin();
+    }
+    match /bank_webhook_logs/{webhookId} {
       allow read, write: if isAdmin();
     }
 
@@ -75,26 +337,42 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // 9. System Settings (Email Templates, Shifts, Center Configurations)
-    match /system_settings/{settingId=**} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated() || isAdmin();
+    // 9. System Settings:
+    //    - Public Landing Page visitors (`request.auth == null`) may ONLY `get` the 4 public display configs:
+    //        * system_settings/enrollment_slots
+    //        * system_settings/landing_page_content
+    //        * system_settings/center_config
+    //        * system_settings/global_announcement
+    //    - All other system_settings documents (`gas_config`, `zalo_bot_config`, `banking_config`,
+    //      `teaching_shifts`, `classroom_rules`, `email_templates`, `vocab_game_settings`,
+    //      `bank_webhook_config`, etc.) and collection `list` queries require `isAuthenticated()`.
+    //    - ONLY Staff/Admin (`isAdmin()`) may write (`create`, `update`, `delete`) to ANY system_settings document.
+    match /system_settings/{settingId} {
+      allow get: if isPublicSystemSetting(settingId) || isAuthenticated();
+      allow list: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+
+      match /{subCollection}/{subDoc=**} {
+        allow read: if isAuthenticated();
+        allow write: if isAdmin();
+      }
     }
 
-    // 10. Staff Collection: Staff can read; Only Super Admin can write/delete
+    // 10. Staff Collection: Authenticated users can read; Only Super Admin can write/delete
     match /staff/{staffId} {
       allow read: if isAuthenticated();
       allow write: if isSuperAdmin();
     }
 
-    // 11. Activity Logs (Audit Trail)
+    // 11. Activity Logs (Immutable Audit Trail + Validated Public Lead/Placement Events for Zalo Bot)
     match /activity_logs/{logId} {
-      allow create: if isAuthenticated();
+      allow create: if (isAuthenticated() && isValidActivityLogShape(request.resource.data))
+        || isValidPublicActivityLogCreate(request.resource.data);
       allow read: if isAdmin();
       allow update, delete: if false; // Immutable audit log
     }
 
-    // 12. Class Feedbacks (Anonymous class-only feedback submitted by students to Admin Dashboard)
+    // 12. Class Feedbacks (Strictly anonymous class-only feedback submitted by students to Admin Dashboard)
     match /class_feedbacks/{feedbackId} {
       allow create: if isAuthenticated()
         && request.resource.data.isAnonymous == true
@@ -114,6 +392,50 @@ service cloud.firestore {
     match /student_notifications/{notificationId} {
       allow read: if isAuthenticated();
       allow create, update, delete: if isAdmin();
+    }
+
+    // 14. Public Landing Page Lead & Placement Submission Collections
+    match /consultation_bookings/{bookingId} {
+      allow create: if isValidConsultationBookingCreate(request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /contact_messages/{messageId} {
+      allow create: if isValidContactMessageCreate(request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /placement_test_submissions/{submissionId} {
+      allow create: if isValidPlacementSubmissionCreate(request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // 15. Learning Resources & Vocabulary Practice Collections
+    match /learning_resources/{resourceId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /vocab_words/{wordId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /vocab_learning_history/{historyId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() || (isAuthenticated() && isValidVocabHistoryWrite(request.resource.data));
+      allow delete: if isAdmin();
+    }
+
+    match /vocab_game_sessions/{sessionId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() || (isAuthenticated() && isValidVocabGameSessionCreate(request.resource.data));
+      allow update, delete: if isAdmin();
+    }
+
+    // Default deny for any other unmatched collections/documents
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

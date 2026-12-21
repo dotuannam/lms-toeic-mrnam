@@ -8,6 +8,7 @@ import {
   subscribeClassroomRules,
   subscribeLandingPageContent,
   subscribeZaloBotConfig,
+  subscribeEnrollmentSlotsConfig,
   saveCenterConfig,
   saveBankingConfig,
   saveTeachingShifts,
@@ -16,6 +17,7 @@ import {
   saveClassroomRules,
   saveLandingPageContent,
   saveZaloBotConfig,
+  saveEnrollmentSlotsConfig,
   DEFAULT_CENTER_CONFIG,
   DEFAULT_BANKING_CONFIG,
   DEFAULT_SHIFTS,
@@ -24,6 +26,7 @@ import {
   DEFAULT_CLASSROOM_RULES,
   DEFAULT_LANDING_PAGE_CONTENT,
   DEFAULT_ZALO_BOT_CONFIG,
+  DEFAULT_ENROLLMENT_SLOTS_CONFIG,
   buildDynamicVietQrUrl,
 } from "../services/settingsService";
 
@@ -46,6 +49,9 @@ export const SettingsProvider = ({ children }) => {
   const [classroomRules, setClassroomRules] = useState(DEFAULT_CLASSROOM_RULES);
   const [landingPageContent, setLandingPageContent] = useState(DEFAULT_LANDING_PAGE_CONTENT);
   const [zaloBotConfig, setZaloBotConfig] = useState(DEFAULT_ZALO_BOT_CONFIG);
+  const [enrollmentSlotsConfig, setEnrollmentSlotsConfig] = useState(
+    DEFAULT_ENROLLMENT_SLOTS_CONFIG
+  );
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -89,6 +95,11 @@ export const SettingsProvider = ({ children }) => {
       if (botCfg) setZaloBotConfig(botCfg);
     });
 
+    // 9. Subscribe Enrollment Slots & Post-Countdown Pricing Config
+    const unsubEnrollmentSlots = subscribeEnrollmentSlotsConfig((slotsCfg) => {
+      if (slotsCfg) setEnrollmentSlotsConfig(slotsCfg);
+    });
+
     setLoading(false);
 
     return () => {
@@ -100,6 +111,7 @@ export const SettingsProvider = ({ children }) => {
       unsubRules();
       unsubLanding();
       unsubZaloBot();
+      unsubEnrollmentSlots();
     };
   }, []);
 
@@ -151,6 +163,12 @@ export const SettingsProvider = ({ children }) => {
     return updated;
   };
 
+  const updateEnrollmentSlots = async (data) => {
+    const updated = await saveEnrollmentSlotsConfig(data);
+    setEnrollmentSlotsConfig(updated);
+    return updated;
+  };
+
   const buildQrUrl = ({ amount = 0, transferDescription = "" }) => {
     return buildDynamicVietQrUrl({
       amount,
@@ -170,6 +188,7 @@ export const SettingsProvider = ({ children }) => {
         classroomRules,
         landingPageContent,
         zaloBotConfig,
+        enrollmentSlotsConfig,
         updateCenterConfig: updateCenter,
         updateBankingConfig: updateBanking,
         updateTeachingShifts: updateShifts,
@@ -178,6 +197,7 @@ export const SettingsProvider = ({ children }) => {
         updateClassroomRules: updateRules,
         updateLandingPageContent: updateLanding,
         updateZaloBotConfig: updateZaloBot,
+        updateEnrollmentSlotsConfig: updateEnrollmentSlots,
         buildQrUrl,
         loading,
       }}

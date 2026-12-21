@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../config/firebase";
 import { logActivity, ACTION_TYPES } from "./auditLogService";
+import { deductEnrollmentSlotAutomatically } from "./settingsService";
 
 const TUITIONS_COLLECTION = "tuitions";
 const LEDGER_COLLECTION = "ledger";
@@ -50,11 +51,11 @@ export const recordTuitionPayment = async ({
   paymentMethod = "bank_transfer",
   note = "",
   receivedBy = "Admin",
+  targetSlotId = "auto",
 }) => {
   const numAmount = Number(amount) || 0;
   const now = new Date();
   const dateStr = now.toISOString().split("T")[0];
-  const yearMonth = dateStr.slice(0, 7);
 
   const receiptId = `REC_${Date.now().toString().slice(-6)}`;
   const receipt = {
@@ -80,6 +81,7 @@ export const recordTuitionPayment = async ({
     paidAmount: newPaid,
     debtAmount: newDebt,
     status: newStatus,
+    tuitionStatus: newDebt === 0 ? "completed" : currentData.tuitionStatus || "installment",
     paymentHistory: arrayUnion(receipt),
     updatedAt: serverTimestamp(),
   });
@@ -88,7 +90,10 @@ export const recordTuitionPayment = async ({
   if (studentId) {
     const studentRef = doc(db, "students", studentId);
     await updateDoc(studentRef, {
+      "tuitionOverview.paidAmount": newPaid,
       "tuitionOverview.totalDebt": newDebt,
+      "tuitionOverview.tuitionStatus":
+        newDebt === 0 ? "completed" : "installment",
       "tuitionOverview.lastPaymentDate": now.toISOString(),
       updatedAt: serverTimestamp(),
     });
@@ -99,7 +104,7 @@ export const recordTuitionPayment = async ({
     type: "income",
     category: "tuition",
     amount: numAmount,
-    description: `Tuition payment - ${studentName} (${studentId})`,
+    description: `${newDebt === 0 ? "Hoàn tất học phí" : "Thu tiền cọc / học phí"} - ${studentName} (${studentId})`,
     referenceId: receiptId,
     paymentMethod,
     date: dateStr,
@@ -111,11 +116,25 @@ export const recordTuitionPayment = async ({
     resource: "finance",
     targetId: receiptId,
     targetName: studentName,
-    details: `Thu học phí ${numAmount.toLocaleString("vi-VN")} đ từ học viên ${studentName} (${studentId})`,
+    details: `${newDebt === 0 ? "Hoàn tất học phí" : "Xác nhận thu tiền cọc / đợt thanh toán"} ${numAmount.toLocaleString("vi-VN")} đ từ học viên ${studentName} (${studentId})`,
     metadata: { tuitionId, studentId, amount: numAmount, newDebt, newStatus, paymentMethod },
   });
 
-  return { receiptId, newDebt, newStatus };
+  // 4. Tự động trừ suất trống khai giảng trên Landing Page khi xác nhận thu tiền cọc hoặc hoàn tất học phí
+  let slotDeductionResult = null;
+  if (numAmount > 0) {
+    slotDeductionResult = await deductEnrollmentSlotAutomatically({
+      triggerType: newDebt === 0 ? "complete_tuition" : "confirm_deposit",
+      studentId,
+      studentName,
+      classId: classId || currentData.classId || "",
+      className: currentData.className || "",
+      explicitSlotId: targetSlotId || "auto",
+      amount: numAmount,
+    });
+  }
+
+  return { receiptId, newPaid, newDebt, newStatus, slotDeductionResult };
 };
 
 /**

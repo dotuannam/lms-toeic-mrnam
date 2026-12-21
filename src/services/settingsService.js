@@ -946,3 +946,465 @@ export const saveZaloBotConfig = async (configData) => {
   }
   return updated;
 };
+
+// =========================================================================
+// 9. ĐẾM SUẤT TRỐNG KHAI GIẢNG & CHUYỂN ĐỔI BIỂU PHÍ 01/01/2027
+// =========================================================================
+const ENROLLMENT_SLOTS_DOC_ID = "enrollment_slots";
+const LOCAL_ENROLLMENT_SLOTS_KEY = "lms_enrollment_slots_v1";
+
+export const DEFAULT_OPENING_SLOT_CLASSES = [
+  {
+    id: "slot_jan2027_1",
+    name: "Lớp Foundation (Mất gốc → 400+)",
+    schedule: "Thứ 3 – Thứ 5 • 09h00 – 11h00",
+    courseTag: "foundation",
+    maxSlots: 10,
+    remainingSlots: 7,
+    linkedClassId: "",
+    isDefaultTarget: true,
+  },
+  {
+    id: "slot_jan2027_2",
+    name: "Lớp Target 550 (400 → 550+)",
+    schedule: "Thứ 4 – Thứ 6 • 09h00 – 11h00",
+    courseTag: "target550",
+    maxSlots: 10,
+    remainingSlots: 6,
+    linkedClassId: "",
+    isDefaultTarget: false,
+  },
+  {
+    id: "slot_jan2027_3",
+    name: "Lớp Target 550 (Cuối Tuần)",
+    schedule: "T7 – CN (Sáng) • 09h00 – 11h00",
+    courseTag: "target550",
+    maxSlots: 10,
+    remainingSlots: 5,
+    linkedClassId: "",
+    isDefaultTarget: false,
+  },
+  {
+    id: "slot_jan2027_4",
+    name: "Lớp Target 650+ (550 → 650+)",
+    schedule: "T7 – CN (Chiều) • 15h00 – 17h00",
+    courseTag: "target650",
+    maxSlots: 10,
+    remainingSlots: 8,
+    linkedClassId: "",
+    isDefaultTarget: false,
+  },
+];
+
+export const DEFAULT_ENROLLMENT_SLOTS_CONFIG = {
+  // "auto": Tự động chuyển sang Giá mới PA1 + Đếm suất trống sau 00:00 ngày 01/01/2027
+  // "post_countdown": Kích hoạt ngay Giá mới PA1 + Đếm suất trống (bỏ qua đồng hồ đếm ngược)
+  // "pre_countdown": Luôn hiển thị đồng hồ đếm ngược + Giá cũ
+  transitionMode: "auto",
+  expiryTimestamp: "2027-01-01T00:00:00+07:00",
+  intakeMonth: "01/2027",
+  campaignTitle: "Đếm suất trống của lớp khai giảng tháng 01/2027",
+  defaultMaxSlots: 10,
+  autoDeduct: {
+    enabled: true,
+    onCreateStudent: true,
+    onConfirmDeposit: true,
+    onCompleteTuition: true,
+    fallbackToFirstAvailable: true,
+  },
+  classes: DEFAULT_OPENING_SLOT_CLASSES,
+  claimedRegistry: [],
+  recentAutoLogs: [],
+  updatedAt: null,
+};
+
+const normalizeSlotClassItem = (item, idx = 0, fallbackMax = 10) => {
+  const maxSlots = Math.max(1, Number(item?.maxSlots) || fallbackMax || 10);
+  const rawRemaining =
+    item?.remainingSlots !== undefined && item?.remainingSlots !== null
+      ? Number(item.remainingSlots)
+      : maxSlots;
+  const remainingSlots = Math.max(0, Math.min(maxSlots, isNaN(rawRemaining) ? maxSlots : rawRemaining));
+
+  return {
+    id: item?.id || `slot_jan2027_${idx + 1}_${Date.now()}`,
+    name: String(item?.name || `Lớp Khai Giảng 01/2027 — Ca ${idx + 1}`).trim(),
+    schedule: String(item?.schedule || "2 buổi/tuần • 120 phút/buổi").trim(),
+    courseTag: item?.courseTag || "",
+    maxSlots,
+    remainingSlots,
+    linkedClassId: item?.linkedClassId || "",
+    isDefaultTarget: Boolean(item?.isDefaultTarget),
+  };
+};
+
+export const mergeEnrollmentSlotsConfig = (raw = {}) => {
+  const defaultMax = Math.max(1, Number(raw?.defaultMaxSlots) || 10);
+  const rawClasses =
+    Array.isArray(raw?.classes) && raw.classes.length > 0
+      ? raw.classes
+      : DEFAULT_OPENING_SLOT_CLASSES;
+  const normalizedClasses = rawClasses.map((c, idx) =>
+    normalizeSlotClassItem(c, idx, defaultMax)
+  );
+
+  // Đảm bảo luôn có ít nhất 1 lớp mặc định nhận trừ suất tự động nếu chưa có lớp nào được tích
+  if (normalizedClasses.length > 0 && !normalizedClasses.some((c) => c.isDefaultTarget)) {
+    normalizedClasses[0].isDefaultTarget = true;
+  }
+
+  return {
+    ...DEFAULT_ENROLLMENT_SLOTS_CONFIG,
+    ...raw,
+    defaultMaxSlots: defaultMax,
+    intakeMonth: String(raw?.intakeMonth || "01/2027").trim(),
+    campaignTitle: String(
+      raw?.campaignTitle || "Đếm suất trống của lớp khai giảng tháng 01/2027"
+    ).trim(),
+    autoDeduct: {
+      ...DEFAULT_ENROLLMENT_SLOTS_CONFIG.autoDeduct,
+      ...(raw?.autoDeduct || {}),
+    },
+    classes: normalizedClasses,
+    claimedRegistry: Array.isArray(raw?.claimedRegistry) ? raw.claimedRegistry : [],
+    recentAutoLogs: Array.isArray(raw?.recentAutoLogs) ? raw.recentAutoLogs.slice(0, 40) : [],
+  };
+};
+
+export const getLocalEnrollmentSlotsConfig = () => {
+  try {
+    const saved = localStorage.getItem(LOCAL_ENROLLMENT_SLOTS_KEY);
+    if (saved) {
+      return mergeEnrollmentSlotsConfig(JSON.parse(saved));
+    }
+  } catch (e) {
+    console.warn("Could not read enrollment slots config from localStorage:", e);
+  }
+  return mergeEnrollmentSlotsConfig(DEFAULT_ENROLLMENT_SLOTS_CONFIG);
+};
+
+export const setLocalEnrollmentSlotsConfig = (cfg) => {
+  try {
+    localStorage.setItem(LOCAL_ENROLLMENT_SLOTS_KEY, JSON.stringify(cfg));
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("lms-enrollment-slots-updated", { detail: cfg })
+      );
+    }
+  } catch (e) {
+    console.warn("Could not write enrollment slots config to localStorage:", e);
+  }
+};
+
+export const getEnrollmentSlotsConfig = async () => {
+  try {
+    const docRef = doc(db, SETTINGS_COLLECTION, ENROLLMENT_SLOTS_DOC_ID);
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      const merged = mergeEnrollmentSlotsConfig(snap.data());
+      setLocalEnrollmentSlotsConfig(merged);
+      return merged;
+    }
+  } catch (err) {
+    console.warn("Could not fetch enrollment slots config from Firestore, fallback to cache:", err);
+  }
+  return getLocalEnrollmentSlotsConfig();
+};
+
+export const subscribeEnrollmentSlotsConfig = (callback) => {
+  const docRef = doc(db, SETTINGS_COLLECTION, ENROLLMENT_SLOTS_DOC_ID);
+  callback(getLocalEnrollmentSlotsConfig());
+
+  const handleLocalEvent = (e) => {
+    if (e?.detail) {
+      callback(mergeEnrollmentSlotsConfig(e.detail));
+    } else {
+      callback(getLocalEnrollmentSlotsConfig());
+    }
+  };
+
+  const handleStorageEvent = (e) => {
+    if (e.key === LOCAL_ENROLLMENT_SLOTS_KEY && e.newValue) {
+      try {
+        callback(mergeEnrollmentSlotsConfig(JSON.parse(e.newValue)));
+      } catch (err) {
+        // ignore parse error
+      }
+    }
+  };
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("lms-enrollment-slots-updated", handleLocalEvent);
+    window.addEventListener("storage", handleStorageEvent);
+  }
+
+  const unsubFirestore = onSnapshot(
+    docRef,
+    (snap) => {
+      if (snap.exists()) {
+        const merged = mergeEnrollmentSlotsConfig(snap.data());
+        try {
+          localStorage.setItem(LOCAL_ENROLLMENT_SLOTS_KEY, JSON.stringify(merged));
+        } catch (e) {
+          // ignore
+        }
+        callback(merged);
+      } else {
+        callback(getLocalEnrollmentSlotsConfig());
+      }
+    },
+    (err) => {
+      console.warn("Enrollment slots subscription warning, fallback to cache:", err);
+      callback(getLocalEnrollmentSlotsConfig());
+    }
+  );
+
+  return () => {
+    unsubFirestore();
+    if (typeof window !== "undefined") {
+      window.removeEventListener("lms-enrollment-slots-updated", handleLocalEvent);
+      window.removeEventListener("storage", handleStorageEvent);
+    }
+  };
+};
+
+export const saveEnrollmentSlotsConfig = async (configData) => {
+  const updated = {
+    ...mergeEnrollmentSlotsConfig(configData),
+    updatedAt: new Date().toISOString(),
+  };
+  setLocalEnrollmentSlotsConfig(updated);
+
+  try {
+    const docRef = doc(db, SETTINGS_COLLECTION, ENROLLMENT_SLOTS_DOC_ID);
+    await setDoc(docRef, { ...updated, updatedAt: serverTimestamp() }, { merge: true });
+  } catch (err) {
+    console.warn("Firestore sync warning for enrollment slots config, saved locally:", err);
+  }
+  return updated;
+};
+
+const TRIGGER_REASON_LABELS = {
+  create_student: "Thêm mới học viên",
+  confirm_deposit: "Xác nhận thu tiền cọc",
+  complete_tuition: "Hoàn tất học phí",
+};
+
+/**
+ * Tự động trừ 1 suất trống của lớp khai giảng khi Admin thực hiện:
+ * - Thêm mới học viên ("create_student")
+ * - Xác nhận thu tiền cọc ("confirm_deposit")
+ * - Hoàn tất học phí ("complete_tuition")
+ * Có chống trừ trùng theo mã học viên + lớp khai giảng (idempotent).
+ */
+export const deductEnrollmentSlotAutomatically = async ({
+  triggerType = "create_student",
+   alsoQualifiesAs = [],
+  studentId = "",
+  studentName = "",
+  classId = "",
+  className = "",
+  classCode = "",
+  explicitSlotId = "auto", // "auto" | "none" | slot.id
+  amount = 0,
+} = {}) => {
+  try {
+    if (explicitSlotId === "none") {
+      return { deducted: false, reason: "skipped_by_admin" };
+    }
+
+    const current = await getEnrollmentSlotsConfig();
+    const autoCfg = current.autoDeduct || {};
+
+    // Nếu không chỉ định cứng 1 slot cụ thể thì kiểm tra cấu hình bật/tắt tự động
+    const isExplicitSlot = explicitSlotId && explicitSlotId !== "auto";
+    if (!isExplicitSlot) {
+      if (autoCfg.enabled === false) {
+        return { deducted: false, reason: "auto_disabled" };
+      }
+
+      const candidateTriggers = [triggerType, ...(Array.isArray(alsoQualifiesAs) ? alsoQualifiesAs : [])];
+      const allowed = candidateTriggers.some((t) => {
+        if (t === "create_student") return autoCfg.onCreateStudent !== false;
+        if (t === "confirm_deposit") return autoCfg.onConfirmDeposit !== false;
+        if (t === "complete_tuition") return autoCfg.onCompleteTuition !== false;
+        return false;
+      });
+
+      if (!allowed) {
+        return { deducted: false, reason: "trigger_disabled" };
+      }
+    }
+
+    const classes = [...(current.classes || [])];
+    if (classes.length === 0) {
+      return { deducted: false, reason: "no_slot_classes" };
+    }
+
+    // 1. Xác định lớp khai giảng mục tiêu cần trừ suất
+    let targetIdx = -1;
+
+    if (isExplicitSlot) {
+      targetIdx = classes.findIndex((c) => c.id === explicitSlotId);
+    }
+
+    if (targetIdx === -1 && classId) {
+      targetIdx = classes.findIndex((c) => c.linkedClassId && c.linkedClassId === classId);
+    }
+
+    if (targetIdx === -1 && (className || classCode)) {
+      const haystack = `${classCode} ${className}`.toLowerCase();
+      if (haystack.includes("650")) {
+        targetIdx = classes.findIndex(
+          (c) => (c.courseTag === "target650" || c.name.toLowerCase().includes("650")) && c.remainingSlots > 0
+        );
+      } else if (haystack.includes("550")) {
+        targetIdx = classes.findIndex(
+          (c) => (c.courseTag === "target550" || c.name.toLowerCase().includes("550")) && c.remainingSlots > 0
+        );
+      } else if (haystack.includes("foundation") || haystack.includes("mất gốc") || haystack.includes("400")) {
+        targetIdx = classes.findIndex(
+          (c) =>
+            (c.courseTag === "foundation" || c.name.toLowerCase().includes("foundation")) &&
+            c.remainingSlots > 0
+        );
+      }
+    }
+
+    if (targetIdx === -1 && autoCfg.fallbackToFirstAvailable !== false) {
+      targetIdx = classes.findIndex((c) => c.isDefaultTarget && c.remainingSlots > 0);
+      if (targetIdx === -1) {
+        targetIdx = classes.findIndex((c) => c.remainingSlots > 0);
+      }
+    }
+
+    if (targetIdx === -1) {
+      return { deducted: false, reason: "no_matching_or_available_slot" };
+    }
+
+    const targetSlot = classes[targetIdx];
+    const normStudentKey = String(studentId || studentName || "")
+      .trim()
+      .toUpperCase();
+
+    // 2. Chống trừ trùng suất nếu cùng học viên này đã giữ suất trước đó
+    const registry = [...(current.claimedRegistry || [])];
+    if (normStudentKey) {
+      const alreadyClaimed = registry.find(
+        (r) =>
+          r.studentKey === normStudentKey &&
+          (r.slotId === targetSlot.id || (classId && r.lmsClassId === classId))
+      );
+      if (alreadyClaimed) {
+        return {
+          deducted: false,
+          reason: "already_claimed",
+          slot: targetSlot,
+          existingClaim: alreadyClaimed,
+        };
+      }
+    }
+
+    if (targetSlot.remainingSlots <= 0) {
+      return { deducted: false, reason: "slot_full", slot: targetSlot };
+    }
+
+    // 3. Thực hiện trừ 1 suất trống
+    const prevRemaining = Number(targetSlot.remainingSlots) || 0;
+    const nextRemaining = Math.max(0, prevRemaining - 1);
+    classes[targetIdx] = {
+      ...targetSlot,
+      remainingSlots: nextRemaining,
+    };
+
+    const nowIso = new Date().toISOString();
+    const logId = `SLOT_LOG_${Date.now().toString().slice(-6)}`;
+    const reasonLabel = TRIGGER_REASON_LABELS[triggerType] || "Cập nhật ghi danh";
+
+    if (normStudentKey) {
+      registry.push({
+        claimId: logId,
+        studentKey: normStudentKey,
+        studentId: studentId || "",
+        studentName: studentName || "",
+        lmsClassId: classId || "",
+        slotId: targetSlot.id,
+        slotName: targetSlot.name,
+        triggerType,
+        reasonLabel,
+        createdAt: nowIso,
+      });
+    }
+
+    const logEntry = {
+      id: logId,
+      timestamp: nowIso,
+      triggerType,
+      reasonLabel,
+      studentId: studentId || "",
+      studentName: studentName || "Học viên mới",
+      lmsClassId: classId || "",
+      lmsClassName: className || "",
+      slotId: targetSlot.id,
+      slotName: targetSlot.name,
+      prevRemaining,
+      nextRemaining,
+      maxSlots: targetSlot.maxSlots,
+      amount: Number(amount) || 0,
+      reverted: false,
+    };
+
+    const updatedConfig = await saveEnrollmentSlotsConfig({
+      ...current,
+      classes,
+      claimedRegistry: registry,
+      recentAutoLogs: [logEntry, ...(current.recentAutoLogs || [])].slice(0, 40),
+    });
+
+    return {
+      deducted: true,
+      slot: classes[targetIdx],
+      logEntry,
+      config: updatedConfig,
+    };
+  } catch (err) {
+    console.warn("Auto deduct enrollment slot warning:", err);
+    return { deducted: false, reason: "error", error: err?.message };
+  }
+};
+
+/**
+ * Hoàn tác (+1 lại suất trống) cho một dòng lịch sử tự động trừ suất
+ */
+export const revertEnrollmentSlotLog = async (logId) => {
+  const current = await getEnrollmentSlotsConfig();
+  const logs = [...(current.recentAutoLogs || [])];
+  const logIdx = logs.findIndex((l) => l.id === logId);
+  if (logIdx === -1 || logs[logIdx].reverted) {
+    return current;
+  }
+
+  const targetLog = logs[logIdx];
+  const classes = (current.classes || []).map((c) => {
+    if (c.id !== targetLog.slotId) return c;
+    return {
+      ...c,
+      remainingSlots: Math.min(c.maxSlots, (Number(c.remainingSlots) || 0) + 1),
+    };
+  });
+
+  logs[logIdx] = {
+    ...targetLog,
+    reverted: true,
+    revertedAt: new Date().toISOString(),
+  };
+
+  const registry = (current.claimedRegistry || []).filter((r) => r.claimId !== logId);
+
+  return await saveEnrollmentSlotsConfig({
+    ...current,
+    classes,
+    claimedRegistry: registry,
+    recentAutoLogs: logs,
+  });
+};

@@ -15,15 +15,25 @@ import {
   normalizeLoginIdentifier,
   generateRandomPassword,
 } from "../../services/studentAuthService";
+import { useSettings } from "../../context/SettingsContext";
+import { recordTuitionPayment, addLedgerTransaction } from "../../services/financeService";
+import { deductEnrollmentSlotAutomatically } from "../../services/settingsService";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "../../config/firebase";
 
 export const StudentsPage = () => {
   const { t, lang } = useLanguage();
+  const { enrollmentSlotsConfig } = useSettings();
+  const slotClasses = enrollmentSlotsConfig?.classes || [];
+
   const [students, setStudents] = useState([]);
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [editingStudent, setEditingStudent] = useState(null);
+  const [quickPayModal, setQuickPayModal] = useState(null); // { student, mode: "deposit" | "complete", amount, targetSlotId }
+  const [quickPaySubmitting, setQuickPaySubmitting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [classFilter, setClassFilter] = useState("all");
@@ -37,10 +47,11 @@ export const StudentsPage = () => {
     classId: "",
     status: "active",
     sendClassroomInvite: true,
-    tuitionStatus: "completed", // "completed" | "debt" | "installment"
+    tuitionStatus: "completed", // "completed" | "deposit" | "debt" | "installment"
     tuitionFee: 0,
     paidAmount: 0,
     installmentNote: "",
+    targetSlotId: "auto",
     createLoginAccount: true,
     accountPassword: "",
   });
@@ -124,6 +135,7 @@ export const StudentsPage = () => {
       tuitionFee: defaultFee,
       paidAmount: defaultFee,
       installmentNote: "",
+      targetSlotId: "auto",
       createLoginAccount: true,
       accountPassword: generateRandomPassword(8),
     });
@@ -168,6 +180,7 @@ export const StudentsPage = () => {
       tuitionFee: defaultFee,
       paidAmount: defaultFee,
       installmentNote: "Tài khoản học viên trải nghiệm",
+      targetSlotId: "none",
       createLoginAccount: true,
       accountPassword: generateRandomPassword(8),
     });
@@ -259,13 +272,19 @@ export const StudentsPage = () => {
             phone: effectivePhone,
             dob: formData.dob,
             status: formData.status,
-            tuitionStatus: formData.tuitionStatus,
+            tuitionStatus:
+              formData.tuitionStatus === "deposit"
+                ? "installment"
+                : formData.tuitionStatus,
             tuitionFee: Number(formData.tuitionFee) || 0,
             paidAmount:
               formData.tuitionStatus === "completed"
                 ? Number(formData.tuitionFee) || 0
                 : Number(formData.paidAmount) || 0,
-            installmentNote: formData.installmentNote || "",
+            installmentNote:
+              formData.installmentNote ||
+              (formData.tuitionStatus === "deposit" ? "Đã thu tiền cọc giữ suất" : ""),
+            targetSlotId: formData.targetSlotId || "auto",
           },
           selectedClass,
           formData.sendClassroomInvite,
@@ -346,8 +365,156 @@ export const StudentsPage = () => {
     return matchesSearch && matchesClass;
   });
 
+  const handleQuickPaySubmit = async (e) => {
+    e.preventDefault();
+    if (!quickPayModal?.student) return;
+    const std = quickPayModal.student;
+    const payAmt = Math.max(0, Number(quickPayModal.amount) || 0);
+    if (payAmt <= 0) {
+      alert("Vui lòng nhập số tiền thu hợp lệ!");
+      return;
+    }
+
+    setQuickPaySubmitting(true);
+    try {
+      const assignedClassId = std.currentClassIds?.[0] || "";
+      const assignedClass = classes.find((c) => c.classId === assignedClassId);
+      const tuitionId = assignedClassId ? `${std.studentId}_${assignedClassId}` : "";
+
+      if (tuitionId) {
+        const tRef = doc(db, "tuitions", tuitionId);
+        const tSnap = await getDoc(tRef);
+        if (tSnap.exists()) {
+          await recordTuitionPayment({
+            tuitionId,
+            studentId: std.studentId,
+            classId: assignedClassId,
+            studentName: std.fullName,
+            amount: payAmt,
+            paymentMethod: "bank_transfer",
+            note:
+              quickPayModal.mode === "complete"
+                ? "Xác nhận hoàn tất học phí"
+                : "Xác nhận thu tiền cọc giữ suất",
+            receivedBy: "Admin",
+            targetSlotId: quickPayModal.targetSlotId || "auto",
+          });
+          setQuickPayModal(null);
+          return;
+        }
+      }
+
+      // Fallback nếu học viên chưa có bản ghi tuitions riêng
+      const prevTotal =
+        Number(std.tuitionOverview?.totalAmount) ||
+        Number(assignedClass?.tuitionFee) ||
+        payAmt;
+      const prevPaid = Number(std.tuitionOverview?.paidAmount) || 0;
+      const nextPaid = prevPaid + payAmt;
+      const nextDebt = Math.max(0, prevTotal - nextPaid);
+      const isNowComplete = quickPayModal.mode === "complete" || nextDebt === 0;
+
+      if (tuitionId) {
+        await setDoc(doc(db, "tuitions", tuitionId), {
+          tuitionId,
+          studentId: std.studentId,
+          studentName: std.fullName,
+          studentEmail: std.email || "",
+          classId: assignedClassId,
+          className: assignedClass?.name || assignedClassId,
+          tuitionStatus: isNowComplete ? "completed" : "installment",
+          totalAmount: prevTotal,
+          finalAmount: prevTotal,
+          paidAmount: isNowComplete ? Math.max(prevTotal, nextPaid) : nextPaid,
+          debtAmount: isNowComplete ? 0 : nextDebt,
+          status: isNowComplete ? "paid" : "partial",
+          paymentHistory: [
+            {
+              receiptId: `REC_${Date.now().toString().slice(-6)}`,
+              amount: payAmt,
+              method: "bank_transfer",
+              paidAt: new Date().toISOString(),
+              receivedBy: "Admin",
+              note: isNowComplete
+                ? "Xác nhận hoàn tất học phí"
+                : "Xác nhận thu tiền cọc giữ suất",
+            },
+          ],
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      await updateStudent(std.studentId, {
+        "tuitionOverview.tuitionStatus": isNowComplete ? "completed" : "installment",
+        "tuitionOverview.totalAmount": prevTotal,
+        "tuitionOverview.paidAmount": isNowComplete ? Math.max(prevTotal, nextPaid) : nextPaid,
+        "tuitionOverview.totalDebt": isNowComplete ? 0 : nextDebt,
+        "tuitionOverview.lastPaymentDate": new Date().toISOString(),
+      });
+
+      await addLedgerTransaction({
+        type: "income",
+        category: "tuition",
+        amount: payAmt,
+        description: `${isNowComplete ? "Hoàn tất học phí" : "Thu tiền cọc"} - ${std.fullName} (${std.studentId})`,
+        paymentMethod: "bank_transfer",
+        date: new Date().toISOString().split("T")[0],
+        createdBy: "Admin",
+      });
+
+      await deductEnrollmentSlotAutomatically({
+        triggerType: isNowComplete ? "complete_tuition" : "confirm_deposit",
+        studentId: std.studentId,
+        studentName: std.fullName,
+        classId: assignedClassId,
+        className: assignedClass?.name || "",
+        classCode: assignedClass?.code || "",
+        explicitSlotId: quickPayModal.targetSlotId || "auto",
+        amount: payAmt,
+      });
+
+      setQuickPayModal(null);
+    } catch (err) {
+      alert("Lỗi khi ghi nhận thanh toán: " + err.message);
+    } finally {
+      setQuickPaySubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {/* Thanh Trạng Thái Thực Tế: Suất Trống Khai Giảng Tháng 01/2027 Trên Landing Page */}
+      {slotClasses.length > 0 && (
+        <div className="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-2xs flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded bg-black text-white font-black text-[10px] uppercase">
+              Landing Page Live
+            </span>
+            <span className="font-bold text-slate-800">
+              {enrollmentSlotsConfig?.campaignTitle ||
+                "Đếm suất trống của lớp khai giảng tháng 01/2027"}
+              :
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {slotClasses.map((sc) => (
+              <span
+                key={sc.id}
+                className={`px-2.5 py-1 rounded-xl border font-bold text-[11px] ${
+                  sc.remainingSlots === 0
+                    ? "bg-rose-50 text-rose-700 border-rose-200"
+                    : sc.remainingSlots <= 3
+                    ? "bg-amber-50 text-amber-800 border-amber-200"
+                    : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                }`}
+              >
+                {sc.name}: <strong className="font-mono">Còn {sc.remainingSlots}/{sc.maxSlots} suất</strong>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
       {/* Action Toolbar */}
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
@@ -498,17 +665,60 @@ export const StudentsPage = () => {
                         {(() => {
                           const status = std.tuitionOverview?.tuitionStatus;
                           const paid = std.tuitionOverview?.paidAmount || 0;
+                          const totalAmt =
+                            std.tuitionOverview?.totalAmount ||
+                            assignedClass?.tuitionFee ||
+                            1440000;
+                          const quickActions =
+                            debt > 0 || status === "debt" || status === "installment" ? (
+                              <div className="flex flex-wrap items-center gap-1 pt-1">
+                                {paid === 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setQuickPayModal({
+                                        student: std,
+                                        mode: "deposit",
+                                        amount: Math.min(500000, debt > 0 ? debt : 500000),
+                                        targetSlotId: "auto",
+                                      })
+                                    }
+                                    className="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] transition cursor-pointer"
+                                    title="Xác nhận thu tiền cọc & tự động cập nhật suất trống Landing Page"
+                                  >
+                                    💰 Xác nhận Cọc
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setQuickPayModal({
+                                      student: std,
+                                      mode: "complete",
+                                      amount: debt > 0 ? debt : totalAmt,
+                                      targetSlotId: "auto",
+                                    })
+                                  }
+                                  className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition cursor-pointer"
+                                  title="Xác nhận hoàn tất 100% học phí & tự động cập nhật suất trống"
+                                >
+                                  ✓ Hoàn tất HP
+                                </button>
+                              </div>
+                            ) : null;
+
                           if (status === "installment" && debt > 0) {
                             return (
                               <div className="space-y-0.5">
                                 <span className="inline-flex items-center gap-1 font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
-                                  💳 {lang === "vi" ? "Trả góp" : "Installment"}: {debt.toLocaleString("vi-VN")} ₫
+                                  💳 {lang === "vi" ? "Đã cọc / Trả góp" : "Deposit / Installment"}: nợ {debt.toLocaleString("vi-VN")} ₫
                                 </span>
                                 {paid > 0 && (
-                                  <div className="text-[10px] text-slate-400 pl-1 font-medium">
-                                    {lang === "vi" ? "Đã đóng:" : "Paid:"} {paid.toLocaleString("vi-VN")} ₫
+                                  <div className="text-[10px] text-slate-500 pl-1 font-medium">
+                                    {lang === "vi" ? "Đã thu:" : "Paid:"} {paid.toLocaleString("vi-VN")} ₫
                                   </div>
                                 )}
+                                {quickActions}
                               </div>
                             );
                           }
@@ -519,10 +729,11 @@ export const StudentsPage = () => {
                                   ⚠️ {lang === "vi" ? "Còn nợ" : "Debt"}: {debt.toLocaleString("vi-VN")} ₫
                                 </span>
                                 {paid > 0 && (
-                                  <div className="text-[10px] text-slate-400 pl-1 font-medium">
-                                    {lang === "vi" ? "Đã đóng:" : "Paid:"} {paid.toLocaleString("vi-VN")} ₫
+                                  <div className="text-[10px] text-slate-500 pl-1 font-medium">
+                                    {lang === "vi" ? "Đã thu:" : "Paid:"} {paid.toLocaleString("vi-VN")} ₫
                                   </div>
                                 )}
+                                {quickActions}
                               </div>
                             );
                           }
@@ -825,8 +1036,8 @@ export const StudentsPage = () => {
                     </span>
                   </div>
 
-                  {/* 3 Status choices: Completed, Debt, Installment */}
-                  <div className="grid grid-cols-3 gap-2">
+                  {/* 4 Status choices: Completed, Deposit, Installment, Debt */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -837,33 +1048,34 @@ export const StudentsPage = () => {
                           paidAmount: fee,
                         }));
                       }}
-                      className={`py-2 px-2.5 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1 border ${
+                      className={`py-2 px-2 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1 border ${
                         formData.tuitionStatus === "completed"
                           ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
                           : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
                       }`}
                     >
                       <span>✓</span>
-                      <span>{lang === "vi" ? "Đã hoàn tất" : "Completed"}</span>
+                      <span>{lang === "vi" ? "Hoàn tất HP" : "Completed"}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => {
+                        const fee = Number(formData.tuitionFee) || 0;
                         setFormData((prev) => ({
                           ...prev,
-                          tuitionStatus: "debt",
-                          paidAmount: 0,
+                          tuitionStatus: "deposit",
+                          paidAmount: fee > 0 ? Math.min(500000, fee) : 500000,
                         }));
                       }}
-                      className={`py-2 px-2.5 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1 border ${
-                        formData.tuitionStatus === "debt"
-                          ? "bg-rose-600 text-white border-rose-600 shadow-sm"
+                      className={`py-2 px-2 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1 border ${
+                        formData.tuitionStatus === "deposit"
+                          ? "bg-[#c27803] text-white border-[#c27803] shadow-sm"
                           : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
                       }`}
                     >
-                      <span>⚠️</span>
-                      <span>{lang === "vi" ? "Còn nợ" : "Debt"}</span>
+                      <span>💰</span>
+                      <span>{lang === "vi" ? "Thu tiền cọc" : "Deposit"}</span>
                     </button>
 
                     <button
@@ -876,7 +1088,7 @@ export const StudentsPage = () => {
                           paidAmount: prev.paidAmount > 0 ? prev.paidAmount : Math.round(fee / 2),
                         }));
                       }}
-                      className={`py-2 px-2.5 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1 border ${
+                      className={`py-2 px-2 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1 border ${
                         formData.tuitionStatus === "installment"
                           ? "bg-amber-500 text-white border-amber-500 shadow-sm"
                           : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -884,6 +1096,25 @@ export const StudentsPage = () => {
                     >
                       <span>💳</span>
                       <span>{lang === "vi" ? "Trả góp" : "Installment"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData((prev) => ({
+                          ...prev,
+                          tuitionStatus: "debt",
+                          paidAmount: 0,
+                        }));
+                      }}
+                      className={`py-2 px-2 rounded-xl text-xs font-bold transition flex flex-col items-center justify-center gap-1 border ${
+                        formData.tuitionStatus === "debt"
+                          ? "bg-rose-600 text-white border-rose-600 shadow-sm"
+                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      <span>⚠️</span>
+                      <span>{lang === "vi" ? "Còn nợ" : "Debt"}</span>
                     </button>
                   </div>
 
@@ -1197,6 +1428,31 @@ export const StudentsPage = () => {
                 </div>
               )}
 
+              {!editingStudent && slotClasses.length > 0 && (
+                <div className="p-3.5 bg-slate-900 text-white rounded-xl space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                    🎯 Trừ suất trống khai giảng ({enrollmentSlotsConfig?.intakeMonth || "01/2027"}) trên Landing Page
+                  </label>
+                  <select
+                    value={formData.targetSlotId || "auto"}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, targetSlotId: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-xs font-bold text-white"
+                  >
+                    <option value="auto">
+                      ⚡ Tự động theo lớp liên kết / lớp khai giảng mặc định
+                    </option>
+                    {slotClasses.map((sc) => (
+                      <option key={sc.id} value={sc.id}>
+                        {sc.name} — Đang còn {sc.remainingSlots}/{sc.maxSlots} suất
+                      </option>
+                    ))}
+                    <option value="none">⏸ Không trừ suất trống đợt này</option>
+                  </select>
+                </div>
+              )}
+
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
@@ -1345,6 +1601,116 @@ export const StudentsPage = () => {
                   className="flex-1 py-2.5 bg-[#c27803] hover:bg-[#92400e] text-white rounded-xl text-xs font-heading font-bold uppercase tracking-wider disabled:opacity-60 cursor-pointer"
                 >
                   {passwordModalSubmitting ? "Đang xử lý..." : "Cấp Mật Khẩu"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 4. Quick Deposit / Tuition Completion Modal */}
+      {quickPayModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-black text-slate-900">
+                  {quickPayModal.mode === "complete"
+                    ? "✅ Xác Nhận Hoàn Tất Học Phí"
+                    : "💰 Xác Nhận Thu Tiền Cọc Giữ Suất"}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Học viên: <strong>{quickPayModal.student.fullName}</strong> ({quickPayModal.student.studentId})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuickPayModal(null)}
+                className="text-slate-400 hover:text-slate-600 text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleQuickPaySubmit} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Số tiền xác nhận thực thu (VNĐ):
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="1000"
+                  step="10000"
+                  value={quickPayModal.amount}
+                  onChange={(e) =>
+                    setQuickPayModal((prev) => ({
+                      ...prev,
+                      amount: Number(e.target.value) || 0,
+                    }))
+                  }
+                  className="w-full px-3.5 py-2.5 bg-amber-50/60 border border-amber-300 rounded-xl text-sm font-mono font-black text-[#c27803]"
+                />
+                {quickPayModal.mode === "deposit" && (
+                  <div className="flex gap-1.5 mt-2">
+                    {[300000, 500000, 1000000].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() =>
+                          setQuickPayModal((prev) => ({ ...prev, amount: preset }))
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-bold text-[11px] text-slate-700 cursor-pointer"
+                      >
+                        {preset.toLocaleString("vi-VN")}đ
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {slotClasses.length > 0 && (
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    🎯 Cập nhật đếm suất trống Landing Page ({enrollmentSlotsConfig?.intakeMonth || "01/2027"}):
+                  </label>
+                  <select
+                    value={quickPayModal.targetSlotId || "auto"}
+                    onChange={(e) =>
+                      setQuickPayModal((prev) => ({
+                        ...prev,
+                        targetSlotId: e.target.value,
+                      }))
+                    }
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"
+                  >
+                    <option value="auto">
+                      ⚡ Tự động trừ 1 suất (chống trừ trùng học viên)
+                    </option>
+                    {slotClasses.map((sc) => (
+                      <option key={sc.id} value={sc.id}>
+                        {sc.name} — Còn {sc.remainingSlots}/{sc.maxSlots} suất
+                      </option>
+                    ))}
+                    <option value="none">⏸ Không trừ suất trống</option>
+                  </select>
+                </div>
+              )}
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setQuickPayModal(null)}
+                  className="flex-1 py-2.5 border border-slate-200 text-slate-600 rounded-xl font-bold uppercase"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={quickPaySubmitting}
+                  className="flex-1 py-2.5 bg-[#c27803] hover:bg-[#92400e] text-white rounded-xl font-bold uppercase cursor-pointer disabled:opacity-60"
+                >
+                  {quickPaySubmitting ? "Đang lưu..." : "Xác Nhận & Đồng Bộ"}
                 </button>
               </div>
             </form>

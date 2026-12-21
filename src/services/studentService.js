@@ -15,6 +15,7 @@ import {
 import { inviteStudentToClassroom, shareDriveFolderWithStudent } from "./api";
 import { addLedgerTransaction } from "./financeService";
 import { createReferral } from "./pricingReferralWebhookService";
+import { deductEnrollmentSlotAutomatically } from "./settingsService";
 import { logActivity, ACTION_TYPES } from "./auditLogService";
 import { db } from "../config/firebase";
 
@@ -254,7 +255,29 @@ export const createStudent = async (
     details: `Tạo hồ sơ học viên ${newStudent.fullName} (${studentId})${selectedClass ? ` - Lớp: ${selectedClass.name}` : ""}`,
   });
 
-  return { studentId, ...newStudent };
+  // Tự động cập nhật đếm suất trống lớp khai giảng trên Landing Page (chống trừ trùng theo studentId)
+  const slotTriggerType =
+    tuitionStatus === "completed" || (totalFee > 0 && remainingDebt === 0)
+      ? "complete_tuition"
+      : initialPaid > 0
+      ? "confirm_deposit"
+      : "create_student";
+  const alsoQualifiesAs =
+    slotTriggerType !== "create_student" ? ["create_student"] : [];
+
+  const slotDeductionResult = await deductEnrollmentSlotAutomatically({
+    triggerType: slotTriggerType,
+    alsoQualifiesAs,
+    studentId,
+    studentName: newStudent.fullName,
+    classId: selectedClass?.classId || "",
+    className: selectedClass?.name || "",
+    classCode: selectedClass?.code || "",
+    explicitSlotId: studentData.targetSlotId || "auto",
+    amount: initialPaid,
+  });
+
+  return { studentId, ...newStudent, slotDeductionResult };
 };
 
 /**

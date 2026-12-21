@@ -15,6 +15,7 @@ import {
 import { EmailTemplatesPage } from "./EmailTemplatesPage";
 import { ZaloBotAdminPage } from "./ZaloBotAdminPage";
 import { LandingPageCmsManager } from "../../components/admin/LandingPageCmsManager";
+import { EnrollmentSlotsManager } from "../../components/admin/EnrollmentSlotsManager";
 import { callGasApi } from "../../services/api";
 import { GAS_CODE_TEMPLATE } from "../../services/gasCodeSnippet";
 
@@ -528,6 +529,19 @@ export const WebsiteAdminPage = ({ initialSubTab = "email-templates" }) => {
           >
             <span>🌐</span>
             <span>{lang === "vi" ? "Nội Dung Landing Page" : "Landing Page"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSubTab("enrollment-slots")}
+            className={`px-4 py-2.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition flex items-center gap-2 ${
+              activeSubTab === "enrollment-slots"
+                ? "bg-[#c27803] text-white shadow-lg shadow-[#c27803]/30"
+                : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white"
+            }`}
+          >
+            <span>🎯</span>
+            <span>{lang === "vi" ? "Suất Khai Giảng & Biểu Phí 2027" : "01/2027 Slots & Pricing"}</span>
           </button>
         </div>
       </div>
@@ -1744,7 +1758,17 @@ export const WebsiteAdminPage = ({ initialSubTab = "email-templates" }) => {
             onSave={handleSaveLandingContent}
             saving={savingLanding}
             saveSuccess={landingSaveSuccess}
+            onOpenEnrollmentSlots={() => setActiveSubTab("enrollment-slots")}
           />
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 8B. SUB-TAB: ĐẾM SUẤT KHAI GIẢNG 01/2027 & BIỂU PHÍ PHƯƠNG ÁN 1            */}
+      {/* ========================================================================= */}
+      {activeSubTab === "enrollment-slots" && (
+        <div className="transition-opacity duration-300">
+          <EnrollmentSlotsManager />
         </div>
       )}
 

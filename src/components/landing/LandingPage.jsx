@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useSettings } from "../../context/SettingsContext";
 import {
@@ -19,6 +19,8 @@ import { PrivacyPolicyModal } from "../common/PrivacyPolicyModal";
 import {
   TuitionConsultationSection,
   TUITION_PACKAGES,
+  DEFAULT_EXPIRY_ISO,
+  resolveIsPostCountdown,
 } from "./TuitionConsultationSection";
 
 // =========================================================================
@@ -237,7 +239,66 @@ const IconTikTok = ({ className = "w-4 h-4" }) => (
 
 export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
   const { currentUser, role, isStaff, loginWithEmail, loginWithGoogle, resetPassword } = useAuth();
-  const { centerConfig, landingPageContent } = useSettings();
+  const { centerConfig, landingPageContent, enrollmentSlotsConfig } = useSettings();
+
+  const [isPostCountdownActive, setIsPostCountdownActive] = useState(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("preview") === "pre2027") return false;
+      if (params.get("preview") === "post2027") return true;
+      const h = window.location.hostname;
+      if (h === "localhost" || h === "127.0.0.1") return true;
+    }
+    return resolveIsPostCountdown(enrollmentSlotsConfig);
+  });
+
+  // Lên lịch tự động kích hoạt chính xác ngay giây Countdown Timer về 0 (kể cả khi mục học phí đang thu gọn)
+  useEffect(() => {
+    const isLocalHost =
+      typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1");
+
+    if (!isLocalHost) {
+      setIsPostCountdownActive(resolveIsPostCountdown(enrollmentSlotsConfig));
+    }
+
+    if ((enrollmentSlotsConfig?.transitionMode || "auto") !== "auto") {
+      return;
+    }
+
+    const expiryMs = new Date(
+      enrollmentSlotsConfig?.expiryTimestamp || DEFAULT_EXPIRY_ISO
+    ).getTime();
+    const remainingMs = expiryMs - Date.now();
+    if (remainingMs <= 0) {
+      if (!isLocalHost) setIsPostCountdownActive(true);
+      return;
+    }
+
+    // Đặt bộ hẹn giờ chính xác đến mili-giây đồng hồ đếm ngược chạm 0 (giới hạn tối đa 24 ngày của setTimeout 32-bit)
+    const safeTimeoutMs = Math.min(remainingMs + 50, 2147483647);
+    const timer = setTimeout(() => {
+      if (Date.now() >= expiryMs) {
+        setIsPostCountdownActive(true);
+      }
+    }, safeTimeoutMs);
+
+    return () => clearTimeout(timer);
+  }, [enrollmentSlotsConfig]);
+
+  const slotClassesList = enrollmentSlotsConfig?.classes || [];
+  const primarySlotSummary = useMemo(() => {
+    if (!slotClassesList || slotClassesList.length === 0) {
+      return "Còn 7/10 suất";
+    }
+    if (slotClassesList.length === 1) {
+      const c = slotClassesList[0];
+      return `Còn ${c.remainingSlots}/${c.maxSlots} suất`;
+    }
+    const def = slotClassesList.find((c) => c.isDefaultTarget) || slotClassesList[0];
+    return `${slotClassesList.length} lớp mở tuyển • ${def.name}: Còn ${def.remainingSlots}/${def.maxSlots} suất`;
+  }, [slotClassesList]);
 
   const content = landingPageContent || {};
   const toggles = content.toggles || {
@@ -1238,7 +1299,13 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                   className="px-5 py-3.5 bg-white hover:bg-neutral-100 text-black font-heading font-extrabold text-xs uppercase tracking-wider rounded-xl border-2 border-black shadow-xs transition cursor-pointer flex items-center gap-2"
                 >
                   <span>💰</span>
-                  <span>Bảng Học Phí (<span className="font-mono num-emerald">60k/b</span>)</span>
+                  {isPostCountdownActive ? (
+                    <span>Bảng Học Phí</span>
+                  ) : (
+                    <span>
+                      Bảng Học Phí (<span className="font-mono num-emerald">60k/b</span>)
+                    </span>
+                  )}
                 </button>
 
                 <button
@@ -1731,7 +1798,7 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
       </div>
 
       {/* =========================================================================
-          6B. TUITION & SCHEDULE CONSULTATION SECTION (WITH 01.01.2027 COUNTDOWN)
+          6B. TUITION & SCHEDULE CONSULTATION SECTION (COUNTDOWN / SLOT TRACKER)
       ========================================================================= */}
       <div className="border-b border-neutral-200/80">
         {renderSectionHeader({
@@ -1739,15 +1806,20 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
           id: "tuition",
           refObj: tuitionRef,
           icon: <IconBarChart className="w-6 h-6" />,
-          badge: "Biểu Phí Ưu Đãi Đến 01.01.2027 • Tối Đa 10 HV/Lớp",
+          badge: isPostCountdownActive
+            ? `Khai Giảng Tháng ${enrollmentSlotsConfig?.intakeMonth || "01/2027"} • ${primarySlotSummary}`
+            : "Biểu Phí Ưu Đãi Đến 01.01.2027 • Tối Đa 10 HV/Lớp",
           title: "Bảng Học Phí & Lịch Học Luyện Thi TOEIC (Tích Chọn SGU & Bộ Lọc Combo)",
-          summary: "Áp dụng đến 00h00 ngày 01.01.2027 • Lịch học 2 buổi/tuần (120 phút/buổi) • Tự động tính ưu đãi SV SGU (+10%), Nhóm/Mã GT & Combo • Thưởng IIG 500k",
+          summary: isPostCountdownActive
+            ? `Biểu phí chính thức từ 01/01/2027 • Đếm suất trống lớp khai giảng tháng ${enrollmentSlotsConfig?.intakeMonth || "01/2027"} • Tự động tính ưu đãi SV SGU (+10%), Nhóm/Mã GT & Combo • Thưởng IIG 500k`
+            : "Áp dụng đến 00h00 ngày 01.01.2027 • Lịch học 2 buổi/tuần (120 phút/buổi) • Tự động tính ưu đãi SV SGU (+10%), Nhóm/Mã GT & Combo • Thưởng IIG 500k",
         })}
 
         {expandedSections.tuition && (
           <div className="py-10 md:py-14 bg-[#FAF9F6] border-t border-neutral-200/60 animate-fadeIn">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
               <TuitionConsultationSection
+                onPostCountdownChange={setIsPostCountdownActive}
                 onSelectCourseForBooking={(programName, selectionSummary) => {
                   notifyConsultationClick(
                     "Đăng ký & Test đầu vào miễn phí (Bảng học phí)",
@@ -2014,7 +2086,13 @@ export const LandingPage = ({ onGoToPortal, onNavigateToPlacementTest }) => {
                           onChange={(e) => setBookingData({ ...bookingData, program: e.target.value })}
                           className="w-full px-3.5 py-2.5 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-950 font-bold focus:outline-none focus:border-neutral-900"
                         >
-                          <optgroup label="Gói Lộ Trình & Học Phí Ưu Đãi (Áp dụng đến 01.01.2027)">
+                          <optgroup
+                            label={
+                              isPostCountdownActive
+                                ? "Gói Lộ Trình & Học Phí Chính Thức (Từ 01/01/2027)"
+                                : "Gói Lộ Trình & Học Phí Ưu Đãi (Áp dụng đến 01.01.2027)"
+                            }
+                          >
                             {TUITION_PACKAGES.map((pkg) => (
                               <option key={pkg.id} value={pkg.programName}>
                                 {pkg.order}. {pkg.programName}

@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../config/firebase";
 import { recordTuitionPayment, addLedgerTransaction } from "./financeService";
+import { deductEnrollmentSlotAutomatically } from "./settingsService";
 
 const PRICING_COLLECTION = "tuition_pricing_tiers";
 const REFERRALS_COLLECTION = "referrals";
@@ -433,26 +434,41 @@ export const settleReferralCommission = async (referralId, settledBy = "Admin") 
 export const processPosSale = async ({
   studentId,
   studentName,
+  studentPhone = "",
+  studentEmail = "",
+  isNewStudent = false,
   classId,
   className,
   pricingTierId,
+  tierId,
   packageId,
   packageName,
   basePrice,
+  originalPrice,
   tierDiscount = 0,
+  referralDiscount = 0,
   referralInfo = null,
+  referral = null,
   paymentMethod = "bank_transfer",
   paidAmount = 0,
   receivedBy = "Admin Thu Ngân",
   note = "",
+  targetSlotId = "auto",
 }) => {
   const now = new Date();
-  const numBase = Number(basePrice) || 0;
+  const effectiveTierId = pricingTierId || tierId || "";
+  const numBase = Number(basePrice ?? originalPrice) || 0;
   const numTierDiscount = Number(tierDiscount) || 0;
-  const numRefDiscount = referralInfo?.discountForReferred ? Number(referralInfo.discountForReferred) : 0;
+  const activeRef = referralInfo || referral || null;
+  const numRefDiscount =
+    Number(
+      referralDiscount ||
+        activeRef?.discountForReferred ||
+        activeRef?.newStudentDiscount ||
+        0
+    ) || 0;
   const finalPrice = Math.max(0, numBase - numTierDiscount - numRefDiscount);
   const numPaid = Number(paidAmount) || 0;
-  const debt = Math.max(0, finalPrice - numPaid);
 
   const receiptId = `POS_${Date.now().toString().slice(-6)}`;
   const tuitionDocId = `${studentId}_${classId}`;
@@ -476,7 +492,11 @@ export const processPosSale = async ({
     method: paymentMethod,
     paidAt: now.toISOString(),
     receivedBy,
-    note: note || `POS Thanh toán gói ${packageName || "Biểu phí"}`,
+    note:
+      note ||
+      (updatedDebt === 0
+        ? `POS Hoàn tất học phí gói ${packageName || "Biểu phí"}`
+        : `POS Xác nhận thu tiền cọc gói ${packageName || "Biểu phí"}`),
   };
 
   await setDoc(
@@ -494,8 +514,9 @@ export const processPosSale = async ({
       paidAmount: updatedPaidTotal,
       debtAmount: updatedDebt,
       status,
+      tuitionStatus: updatedDebt === 0 ? "completed" : "installment",
       appliedTier: {
-        tierId: pricingTierId,
+        tierId: effectiveTierId,
         packageId,
         packageName,
       },
@@ -505,7 +526,57 @@ export const processPosSale = async ({
     { merge: true }
   );
 
-  // Nếu có thanh toán thực tế > 0, ghi nhận receipt
+  // Đảm bảo hồ sơ học viên tồn tại (nếu thu ngân tạo học viên mới ngay tại POS)
+  const studentRef = doc(db, "students", studentId);
+  const studentSnap = await getDoc(studentRef);
+  if (!studentSnap.exists()) {
+    const cleanPhone = String(studentPhone || "").trim();
+    const cleanEmail =
+      String(studentEmail || "").trim().toLowerCase() ||
+      (cleanPhone
+        ? `${cleanPhone.replace(/[\s.\-()+]/g, "")}@hocvien.local`
+        : `${String(studentId).toLowerCase()}@hocvien.local`);
+
+    await setDoc(studentRef, {
+      studentId,
+      fullName: studentName,
+      phone: cleanPhone,
+      email: cleanEmail,
+      status: "active",
+      currentClassIds: classId ? [classId] : [],
+      enrolledClasses: classId
+        ? [
+            {
+              classId,
+              className,
+              enrolledAt: now.toISOString(),
+            },
+          ]
+        : [],
+      tuitionOverview: {
+        tuitionStatus: updatedDebt === 0 ? "completed" : "installment",
+        rawAmount: numBase,
+        discountAmount: numTierDiscount + numRefDiscount,
+        totalAmount: finalPrice,
+        paidAmount: updatedPaidTotal,
+        totalDebt: updatedDebt,
+        lastPaymentDate: numPaid > 0 ? now.toISOString() : null,
+      },
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } else if (numPaid > 0) {
+    await updateDoc(studentRef, {
+      "tuitionOverview.paidAmount": updatedPaidTotal,
+      "tuitionOverview.totalDebt": updatedDebt,
+      "tuitionOverview.tuitionStatus":
+        updatedDebt === 0 ? "completed" : "installment",
+      "tuitionOverview.lastPaymentDate": now.toISOString(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  // Nếu có thanh toán thực tế > 0, ghi nhận receipt & sổ quỹ
   if (numPaid > 0) {
     await updateDoc(tuitionRef, {
       paymentHistory: existingTuition.exists()
@@ -513,20 +584,11 @@ export const processPosSale = async ({
         : [receiptItem],
     });
 
-    // Cập nhật Student Profile
-    const studentRef = doc(db, "students", studentId);
-    await updateDoc(studentRef, {
-      "tuitionOverview.totalDebt": updatedDebt,
-      "tuitionOverview.lastPaymentDate": now.toISOString(),
-      updatedAt: serverTimestamp(),
-    });
-
-    // Ghi nhận vào Sổ quỹ Ledger
     await addLedgerTransaction({
       type: "income",
       category: "tuition",
       amount: numPaid,
-      description: `POS Thu học phí - ${studentName} (${classId})`,
+      description: `POS ${updatedDebt === 0 ? "Hoàn tất học phí" : "Thu tiền cọc"} - ${studentName} (${classId})`,
       referenceId: receiptId,
       paymentMethod,
       date: now.toISOString().split("T")[0],
@@ -536,25 +598,39 @@ export const processPosSale = async ({
 
   // 2. Ghi nhận Referral nếu có
   let createdReferral = null;
-  if (referralInfo && (referralInfo.referrerStudentId || referralInfo.referrerName)) {
+  if (
+    activeRef &&
+    (activeRef.referrerStudentId ||
+      activeRef.referrerName ||
+      activeRef.referrerInfo?.name ||
+      activeRef.referrerInfo?.studentId)
+  ) {
     createdReferral = await createReferral({
       referredStudentId: studentId,
       referredStudentName: studentName,
       classId,
       className,
       tuitionId: tuitionDocId,
-      referrerType: referralInfo.referrerType,
-      referrerStudentId: referralInfo.referrerStudentId,
-      referrerStudentName: referralInfo.referrerStudentName,
-      referrerClass: referralInfo.referrerClass,
-      referrerPhone: referralInfo.referrerPhone,
-      referrerName: referralInfo.referrerName,
-      referrerIdCard: referralInfo.referrerIdCard,
-      bankName: referralInfo.bankName,
-      bankAccountNo: referralInfo.bankAccountNo,
-      bankAccountName: referralInfo.bankAccountName,
-      commissionAmount: referralInfo.commissionAmount || 300000,
-      commissionType: referralInfo.commissionType || "tuition_deduction",
+      referrerType: activeRef.referrerType,
+      referrerStudentId:
+        activeRef.referrerStudentId || activeRef.referrerInfo?.studentId || "",
+      referrerStudentName:
+        activeRef.referrerStudentName || activeRef.referrerInfo?.name || "",
+      referrerClass:
+        activeRef.referrerClass || activeRef.referrerInfo?.className || "",
+      referrerPhone:
+        activeRef.referrerPhone || activeRef.referrerInfo?.phone || "",
+      referrerName:
+        activeRef.referrerName || activeRef.referrerInfo?.name || "",
+      referrerIdCard:
+        activeRef.referrerIdCard || activeRef.referrerInfo?.idCard || "",
+      bankName: activeRef.bankName || activeRef.referrerInfo?.bankAccount || "",
+      bankAccountNo: activeRef.bankAccountNo || "",
+      bankAccountName: activeRef.bankAccountName || "",
+      commissionAmount:
+        activeRef.commissionAmount || activeRef.referrerReward || 300000,
+      commissionType:
+        activeRef.commissionType || activeRef.rewardType || "tuition_deduction",
       discountForReferred: numRefDiscount,
       status: "pending",
       notes: `Ghi nhận từ POS lúc tạo phiếu ${receiptId}`,
@@ -570,12 +646,13 @@ export const processPosSale = async ({
     studentName,
     classId,
     className,
-    pricingTierId,
+    pricingTierId: effectiveTierId,
     packageId,
     packageName,
     basePrice: numBase,
     tierDiscount: numTierDiscount,
     referralDiscount: numRefDiscount,
+    finalAmount: numPaid,
     finalPrice,
     paidAmount: numPaid,
     debtAmount: updatedDebt,
@@ -587,12 +664,37 @@ export const processPosSale = async ({
   };
   await setDoc(posDocRef, posRecord);
 
+  // 4. Tự động trừ suất khai giảng trên Landing Page
+  const slotTrigger =
+    updatedDebt === 0
+      ? "complete_tuition"
+      : numPaid > 0
+      ? "confirm_deposit"
+      : isNewStudent
+      ? "create_student"
+      : "confirm_deposit";
+  const alsoQualifiesAs = isNewStudent ? ["create_student"] : [];
+
+  const slotDeductionResult = await deductEnrollmentSlotAutomatically({
+    triggerType: slotTrigger,
+    alsoQualifiesAs,
+    studentId,
+    studentName,
+    classId,
+    className,
+    explicitSlotId: targetSlotId || "auto",
+    amount: numPaid,
+  });
+
   return {
     receiptId,
+    studentName,
+    finalAmount: numPaid,
     posRecord,
     finalPrice,
     updatedDebt,
     status,
     createdReferral,
+    slotDeductionResult,
   };
 };
